@@ -140,6 +140,7 @@ legend{font-weight:600;margin-bottom:8px}
 @media(max-height:620px){.fan{display:none}#hand{padding-top:12px}}
 /* rules and figures */
 .box.wide{max-width:640px}
+.glabel{font-weight:600;margin:0 0 8px}.gear{display:none;width:20px;height:20px}
 .seg.pre{margin:0 0 10px}.seg.wrap{flex-wrap:wrap}.seg.wrap label{flex:1 0 auto}.seg.wrap span{padding:0 12px}#moods{margin:18px 0 6px}#moods p{margin:8px 0 0}
 .tabs button{flex:1 1 auto;padding:0 8px;white-space:nowrap}
 .seg.pre button{flex:1;min-height:48px;padding:0 6px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:none;font-weight:600;cursor:pointer}
@@ -195,9 +196,9 @@ legend{font-weight:600;margin-bottom:8px}
 #goals li.bad{color:#cdb6d1;text-decoration:line-through}#goals li.bad small{display:none}
 body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
 .is3d #goals{position:absolute;left:max(16px,3vw);top:122px;width:min(236px,25vw);background:rgba(28,10,38,.62);border-radius:14px;padding:10px 14px 6px}
-@media(max-width:560px){.seg.pre button{font-size:15px;padding:0 2px}.lopp{margin:2px 0 10px}.chars{grid-template-columns:repeat(4,1fr)}#lgrid{grid-template-columns:repeat(4,1fr)}.lopp>*{width:44px;height:44px}.lhead{flex-direction:column;gap:6px}
+@media(max-width:560px){#gfxbtn .gear{display:block}#gfxbtn .w{display:none}.seg.pre button{font-size:15px;padding:0 2px}.lopp{margin:2px 0 10px}.chars{grid-template-columns:repeat(4,1fr)}#lgrid{grid-template-columns:repeat(4,1fr)}.lopp>*{width:44px;height:44px}.lhead{flex-direction:column;gap:6px}
 .is3d #goals{top:84px;left:12px;width:auto;padding:0;background:none;text-shadow:0 1px 4px #000;font-size:12.5px}#goals b{font-size:14px}.is3d #goals li{padding-left:18px;margin-bottom:2px}.is3d #goals li::before{width:13px;height:13px}.is3d #goals small{font-size:12px}}
-@media(max-height:520px){.is3d #goals ul{display:none}.is3d #goals{top:72px;padding:3px 10px}}
+@media(max-height:520px){.is3d #goals ul{display:none}.is3d #goals{top:82px;left:max(16px,3vw);width:auto;padding:1px 10px;font-size:14px;white-space:nowrap;background:rgba(28,10,38,.62)}.is3d #goals b{margin:0;font-size:14px}.is3d .info:has(+#goals:not([hidden])) #dirtxt{display:none}}
 /* 3D view: the scene fills the window, everything else floats above it */
 #stage{position:fixed;inset:0;z-index:0;display:none;background:#2a1531}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
@@ -289,7 +290,7 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
   <h1>Kunterbunt</h1>
   <nav>
     <button class="btn ico" id="snd" type="button" aria-pressed="true" aria-label="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.5 7a7.5 7.5 0 0 1 0 10"/></g><g class="x" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg><span class="lg" id="sndtxt">Ton an</span></button>
-    <button class="btn" id="gfxbtn" type="button">Grafik</button>
+    <button class="btn" id="gfxbtn" type="button" aria-label="Optionen"><svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span class="w">Optionen</span></button>
     <button class="btn" id="rulesbtn" type="button">Regeln</button>
     <button class="btn" id="newbtn" type="button">Neu<span class="lg">es Spiel</span></button>
   </nav>
@@ -460,7 +461,16 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
 
 <div class="ov" id="gfx" hidden>
   <div class="box" role="dialog" aria-modal="true" aria-labelledby="gfxh">
-    <h2 id="gfxh">Grafik</h2>
+    <h2 id="gfxh">Optionen</h2>
+    <fieldset>
+      <legend>Tempo der Computergegner</legend>
+      <div class="seg">
+        <label><input type="radio" name="tempo" value="1.4"><span>Ruhig</span></label>
+        <label><input type="radio" name="tempo" value="1"><span>Normal</span></label>
+        <label><input type="radio" name="tempo" value="0.6"><span>Flott</span></label>
+      </div>
+    </fieldset>
+    <p class="glabel">Grafik</p>
     <div class="opts">
       <label><input type="radio" name="gq" value="high"><span>3D hoch<small>Alle Effekte, für schnelle Computer</small></span></label>
       <label><input type="radio" name="gq" value="mid"><span>3D mittel<small>Weniger Details, für Laptops und Handys</small></span></label>
@@ -497,6 +507,7 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
       <li><b>Letzte!</b> Drück den Knopf, bevor du deine vorletzte Karte legst.</li>
       <li><b>Punkte:</b> Der Rundensieger bekommt die Handkarten der anderen gutgeschrieben: Zahlen nach Wert, Aktionskarten 20, Joker 50.</li>
     </ul>
+    <div id="rlvl"></div>
     <h3>So ist dieser Tisch eingestellt</h3>
     <ul id="rnow"></ul>
     <p class="sub">Ändern kannst du das unter „Neues Spiel“.</p>
@@ -911,7 +922,8 @@ function startRound(){
 }
 let TJ=null;
 let slow=0;          // extra time for long animations
-function go(ms=RM?1200:1900+Math.random()*800){
+let TEMPO=1;try{TEMPO=[1.4,1,.6].find(x=>x===+localStorage.getItem('kunterbunt-tempo'))||1}catch(e){}
+function go(ms=(RM?1200:1900+Math.random()*800)*TEMPO){
  ms+=slow;slow=0;
  S.m.max=Math.max(S.m.max,S.hands[0].length);
  clearTimeout(T);clearTimeout(TJ);render();
@@ -1607,8 +1619,8 @@ document.addEventListener('click',e=>{
   case 'leavebtn':return netQuit();
   case 'copylink':return copyLink();
   case 'notebtn':$('note').hidden=true;return openSetup();
-  case 'rulesbtn':$('rnow').innerHTML=ruleWords(S?S.r:RSET).map(x=>`<li>${x}</li>`).join('');$('rules').hidden=false;return;
-  case 'gfxbtn':{const q=V3||GQ!=='2d'&&!GQ?GQ||autoQ():GQ||'2d';for(const r of document.getElementsByName('gq'))r.checked=r.value===(V3?q:'2d');for(const r of document.getElementsByName('mood'))r.checked=r.value===MOOD;$('moods').hidden=!V3;$('gfxerr').textContent='';$('gfx').hidden=false;return}
+  case 'rulesbtn':$('rlvl').innerHTML=S&&S.lvl!=null&&!inTitle()?`<h3>Level ${S.lvl+1}: ${LEVELS[S.lvl].t}</h3><ul>${LEVELS[S.lvl].g.map(([t])=>`<li>${t}</li>`).join('')}</ul>`:'';$('rnow').innerHTML=ruleWords(S?S.r:RSET).map(x=>`<li>${x}</li>`).join('');$('rules').hidden=false;return;
+  case 'gfxbtn':{const q=V3||GQ!=='2d'&&!GQ?GQ||autoQ():GQ||'2d';for(const r of document.getElementsByName('gq'))r.checked=r.value===(V3?q:'2d');for(const r of document.getElementsByName('tempo'))r.checked=+r.value===TEMPO;for(const r of document.getElementsByName('mood'))r.checked=r.value===MOOD;$('moods').hidden=!V3;$('gfxerr').textContent='';$('gfx').hidden=false;return}
   case 'contbtn':enter();setMood();return go();
   case 'tnew':return openSetup();
   case 'tnet':return openSetup(true);
@@ -1688,6 +1700,7 @@ document.querySelectorAll('input[name=gq]').forEach(r=>r.addEventListener('chang
  if(V3){if(inTitle()){V3.title();V3.preview(S||{n:4,av:['you','fox','owl','bear']},ME)}else V3.play()}else enter2d();
  if(S&&!inTitle())render();
 }));
+document.querySelectorAll('input[name=tempo]').forEach(r=>r.addEventListener('change',()=>{TEMPO=+r.value;try{localStorage.setItem('kunterbunt-tempo',TEMPO)}catch(e){}}));
 document.querySelectorAll('input[name=mood]').forEach(r=>r.addEventListener('change',()=>{
  MOOD=r.value;try{localStorage.setItem('kunterbunt-stimmung',MOOD)}catch(e){}
  // shown at once, also during a level
