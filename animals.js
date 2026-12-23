@@ -73,6 +73,8 @@ const KIND = {
   frosch: { main: '#5cae45', light: '#dcefa5', dark: '#2d6a2c' },
 };
 
+export const isKind = k => Object.hasOwn(KIND, k);
+
 export function makeAnimal(kind) {
   const K = KIND[kind] || KIND.bear, main = fur(K.main), light = fur(K.light), dark = fur(K.dark, .35);
   const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group();
@@ -239,6 +241,8 @@ export function makeAnimal(kind) {
       if (extra) { if (kind === 'fox' || kind === 'katze') extra.rotation.z = -.62 + Math.sin(t * (active ? 4.4 : 1.6) + seed) * (active ? .2 : .1); else if (kind === 'hase') extra.rotation.z = -.34 + Math.sin(t * 1.3) * .05 - dr * .5; else extra.position.x = Math.sin(t * 2) * .012; }
       return tq;
     },
+    // where the head is, for portraits
+    headBox() { root.updateMatrixWorld(true); return new THREE.Box3().setFromObject(head); },
     dispose() { root.removeFromParent(); root.traverse(o => { if (o.geometry && o.geometry !== BALL) o.geometry.dispose(); }); },
   };
 }

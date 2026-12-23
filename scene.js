@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { HEX, COLS, CARD_T, TABLE_K, CardFactory, canvas } from './cards3d.js';
-import { makeAnimal } from './animals.js';
+import { makeAnimal, isKind } from './animals.js';
 import { buildWorld } from './world.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), E = (x, y, z) => new THREE.Euler(x, y, z);
@@ -262,7 +262,7 @@ export async function create(opt) {
     const POS = [[], ['T'], ['L', 'R'], ['L', 'T', 'R']][S.n - 1];
     seats = S.av.map((a, p) => {
       if (p === me) return null;
-      const s = { p, spot: POS[(p - me + S.n) % S.n - 1], an: makeAnimal(['fox', 'owl', 'bear'].includes(a) ? a : HUMANS[p % 4]), cards: [], count: 0, wait: 0 };
+      const s = { p, spot: POS[(p - me + S.n) % S.n - 1], an: makeAnimal(isKind(a) ? a : HUMANS[p % 4]), cards: [], count: 0, wait: 0, hold: 0 };
       scene.add(s.an.root); placeSeat(s); return s;
     });
   }
@@ -402,8 +402,41 @@ export async function create(opt) {
     fly(m, scene, () => ({ p: s.an.fanPos(V(0, 0, 0)), q: s.an.fan.getWorldQuaternion(Q()), s: .62 }), {
       delay, dur, arc: V(0, .85, 0), bend: .7, spin: PI * 2, axis: V(0, 0, 1),
       start() { const d = deckTop(); m.position.copy(d.p); m.quaternion.copy(d.q); m.scale.setScalar(d.s); this_(m, d); },
-      done() { F.drop(m); s.wait = Math.max(0, s.wait - 1); s.count = Math.max(0, s.total - s.wait); fanOut(s); done?.(); },
+      done() { F.drop(m); s.wait = Math.max(0, s.wait - 1); if (!s.hold) { s.count = Math.max(0, s.total - s.wait); fanOut(s); } done?.(); },
     });
+  }
+  // whole hands change owner (a seven swaps two, a zero moves all of them on)
+  function passHands(moves, t, byId) {
+    const fanAt = s => ({ p: s.an.fanPos(V(0, 0, 0)), q: s.an.fan.getWorldQuaternion(Q()), s: .62 });
+    for (const [from, to] of moves) {
+      const a = seats[from], b = seats[to];
+      if (from === ME && b) {
+        // mine leave as they are and turn their backs on the way
+        const old = [...hand].filter(([id]) => !byId.has(id));
+        old.forEach(([id, m], i) => {
+          hand.delete(id); if (hover === id) hover = null;
+          const g = m.userData.glow; if (g) { m.remove(g); m.userData.glow = null; } m.userData.hand = false;
+          fly(m, scene, () => fanAt(b), { delay: t + i * 45, dur: 820, arc: V(0, .5, 0), bend: .6, done() { drop(m); } });
+        });
+      } else if (to !== ME && a && b) {
+        const n = Math.min(b.total, 12);
+        for (let i = 0; i < n; i++) {
+          const m = F.make(null); m.visible = false; scene.add(m);
+          fly(m, scene, () => fanAt(b), { delay: t + i * 45, dur: 820, arc: V(0, .8, 0), bend: .6, start() { this_(m, fanAt(a)); }, done() { F.drop(m); } });
+        }
+      }
+      if (to === ME && a) order.forEach((id, i) => {
+        const c = byId.get(id); if (!c || hand.has(id)) return;
+        const m = handCard(c); m.visible = false; scene.add(m); hand.set(id, m);
+        fly(m, handG, () => handGoal(id), { delay: t + 160 + i * 45, dur: 820, arc: V(0, .3, .4), bend: -.5, start() { this_(m, fanAt(a)); } });
+      });
+      if (b) {
+        b.hold++;
+        tw({ delay: t, dur: 1, done() { b.count = 0; fanOut(b); } });
+        tw({ delay: t + 860, dur: 1, done() { b.hold = Math.max(0, b.hold - 1); b.count = Math.max(0, b.total - b.wait); fanOut(b); } });
+      }
+    }
+    for (let i = 0; i < 6; i++) opt.sfxAt(i % 2 ? 'draw' : 'deal', t + i * 90);
   }
   // a card starts where the deck is at that moment
   function this_(m, d) { for (const t of tweens) if (t.m === m && t.p) { t.p.copy(m.parent.worldToLocal(d.p.clone())); t.q.copy(m.parent.getWorldQuaternion(qb).invert().multiply(d.q)); t.s = d.s / m.parent.getWorldScale(va).x; } }
@@ -449,9 +482,9 @@ export async function create(opt) {
       } else if (f.k === 'deal') {
         for (const m of hand.values()) drop(m); hand.clear(); hover = focused = null;
         for (const [id, m] of pile) { drop(m); pile.delete(id); }
-        for (const s of seats) if (s) { s.count = 0; s.wait = 0; fanOut(s); }
+        for (const s of seats) if (s) { s.count = 0; s.wait = 0; s.hold = 0; fanOut(s); }
         deckShown = 108; let i = 0;
-        for (let r = 0; r < 7; r++) for (let q = 0; q < S.n; q++) {
+        for (let r = 0; r < (f.n || 7); r++) for (let q = 0; q < S.n; q++) {
           const at = t + i++ * 62;
           if (q === ME) { const c = byId.get(order[r]); if (c) flyToHand(c, at); } else flyToSeat(q, at, 520);
           opt.sfxAt('deal', at);
@@ -460,6 +493,7 @@ export async function create(opt) {
       } else if (f.k === 'sfx') opt.sfxAt(f.s, t);
       else if (f.k === 'wish') { const w = fx.find(x => x.k === 'play'); after(Math.max(0, t - 40), () => wishFx(f.col)); if (w) tw({ delay: t + 60, dur: 1, done() { tint(pile.get(w.c.id), f.col); } }); opt.sfxAt('wish', Math.max(0, t - 60)); }
       else if (f.k === 'dir') after(t, () => vortex(S.dir));
+      else if (f.k === 'pass') { passHands(f.m, t + 120, byId); t += 900; }
       else if (f.k === 'zap') { after(t, () => zap(f.p, f.n)); opt.sfxAt('zap', t); t += 260; }
       else if (f.k === 'skip') after(t, () => dizzy(f.p));
       else if (f.k === 'win') { after(t + 150, () => celebrate(f.p)); if (f.p === ME) opt.sfxAt('win', t + 200); t += 300; }
@@ -468,7 +502,7 @@ export async function create(opt) {
     // whatever no animation covers is simply put in place
     for (const c of mine) if (!hand.has(c.id)) { const m = handCard(c), g = handGoal(c.id); handG.add(m); m.position.copy(g.p); m.quaternion.copy(g.q); m.scale.setScalar(g.s); hand.set(c.id, m); }
     for (const [id, m] of hand) if (!byId.has(id)) { drop(m); hand.delete(id); }
-    for (const s of seats) if (s) { const n = Math.max(0, s.total - s.wait); if (n !== s.count) { s.count = n; fanOut(s); } }
+    for (const s of seats) if (s && !s.hold) { const n = Math.max(0, s.total - s.wait); if (n !== s.count) { s.count = n; fanOut(s); } }
     const last = S.disc.slice(-14);
     last.forEach((c, i) => { if (!pile.has(c.id)) { const m = F.make(c), g = pileGoal(c.id, S.disc.length - last.length + i); scene.add(m); m.position.copy(g.p); m.quaternion.copy(g.q); m.scale.setScalar(g.s); pile.set(c.id, m); } });
     for (const c of last) if (c.col && !fx.some(f => f.k === 'play' && f.c.id === c.id)) { const m = pile.get(c.id); if (m && m.userData.tint !== c.col) { m.userData.tint = c.col; F.tint(m, c.col, 1); } }
@@ -596,6 +630,23 @@ export async function create(opt) {
 
   const ro = new ResizeObserver(() => active && fit()); ro.observe(opt.mount);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (active) { setActive(false); opt.onFail?.(); } });
+  // portraits of all figures for the dialogs, taken with the same materials as at the table
+  const faces = {};
+  {
+    const BG = { fox: '#ffcf9e', owl: '#cdb6ea', bear: '#a9ddd3', panda: '#b4dca0', hase: '#bfaef0', katze: '#ffbccb', frosch: '#ffe07a' };
+    const sc = new THREE.Scene(), pc = new THREE.PerspectiveCamera(24, 1, .1, 30); sc.environment = scene.environment; sc.environmentIntensity = .7;
+    const key = new THREE.DirectionalLight('#fff1dc', 2.6), rim = new THREE.DirectionalLight('#bcd0ff', 1.5); key.position.set(-2, 3, 4); rim.position.set(3, 2.5, -2); sc.add(key, rim);
+    const sh = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(176, 176, false);
+    for (const k in BG) {
+      try {
+        const an = makeAnimal(k); sc.add(an.root); sc.background = new THREE.Color(BG[k]);
+        an.update(0, .016, V(-.7, .9, 6), false, true); an.head.rotation.set(0, -.2, 0);
+        const b = an.headBox(), c = b.getCenter(V(0, 0, 0)), r = Math.max(b.max.y - b.min.y, b.max.x - b.min.x) / 2;
+        pc.position.set(c.x, c.y + .05, c.z + r * 5.7); pc.lookAt(c); renderer.render(sc, pc); faces[k] = cv.toDataURL('image/webp', .9); an.dispose();
+      } catch (e) {}
+    }
+    renderer.shadowMap.enabled = sh;
+  }
   born = clock(); fit();
   now.pos.copy(titleCam(0).p); now.quat.copy(titleCam(0).q); camera.position.copy(now.pos); camera.quaternion.copy(now.quat);
   try { await renderer.compileAsync(scene, camera); } catch (e) {}
@@ -603,7 +654,7 @@ export async function create(opt) {
   setActive(true);
 
   return {
-    update, nudge, setActive, fit,
+    update, nudge, setActive, fit, faces,
     get arriving() { return mode === 'play' && !calm ? Math.max(0, modeT + 2100 - clock()) : 0; },
     focus(id) { focused = id; },
     clearHover() { hover = null; },
