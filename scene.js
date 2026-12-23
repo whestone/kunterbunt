@@ -177,7 +177,7 @@ export async function create(opt) {
     const pr = Math.min(devicePixelRatio || 1, hi ? 2 : post ? 1.5 : 1.25) * scaleDown;
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
     if (composer) { composer.setPixelRatio(pr); composer.setSize(W, H); bloom.setSize(W * pr * .5, H * pr * .5); }
-    const px = H * pr; sparks.m.uniforms.px.value = px * 1.1; W3.fireflies.material.uniforms.px.value = px * 1.1;
+    const px = H * pr; sparks.m.uniforms.px.value = px * 1.1; W3.fireflies.material.uniforms.px.value = px * 1.1; W3.falling.material.uniforms.px.value = px * 1.1;
     const asp = W / H, port = cam.port = clamp((1.15 - asp) / .6, 0, 1);
     cam.fov = 50; camera.aspect = asp;
     const tf = Math.tan(cam.fov * PI / 360), seat = cam.seat = lerp(77, 45, port) * PI / 180, el = lerp(27, 39, port) * PI / 180;
@@ -655,6 +655,7 @@ export async function create(opt) {
 
   return {
     update, nudge, setActive, fit, faces,
+    mood(k, now) { W3.mood(k, now || calm); },
     get arriving() { return mode === 'play' && !calm ? Math.max(0, modeT + 2100 - clock()) : 0; },
     focus(id) { focused = id; },
     clearHover() { hover = null; },

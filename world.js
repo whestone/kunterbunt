@@ -26,20 +26,24 @@ const lin = h => new THREE.Color(h);
 function sky() {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { t: { value: 0 }, zen: { value: lin('#1a0d33') }, mid: { value: lin('#5c2a72') }, hor: { value: lin('#e0607a') }, glow: { value: lin('#ff9a4a') }, moon: { value: V(.34, .3, -.89).normalize() } },
+    uniforms: { t: { value: 0 }, zen: { value: lin('#1a0d33') }, mid: { value: lin('#5c2a72') }, hor: { value: lin('#e0607a') }, glow: { value: lin('#ff9a4a') }, night: { value: 1 }, aur: { value: 0 }, moon: { value: V(.34, .3, -.89).normalize() } },
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.9999;}',
-    fragmentShader: `varying vec3 d;uniform float t;uniform vec3 zen,mid,hor,glow,moon;
+    fragmentShader: `varying vec3 d;uniform float t,night,aur;uniform vec3 zen,mid,hor,glow,moon;
       float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
       void main(){vec3 v=normalize(d);float h=v.y;
         vec3 c=mix(hor,mid,smoothstep(-.02,.24,h));c=mix(c,zen,smoothstep(.16,.62,h));
         float s=pow(max(dot(v,normalize(vec3(-.45,.02,-1.))),0.),7.);c+=glow*s*.55*smoothstep(.42,.0,h);
         vec3 q=v*95.,i=floor(q);float r=h3(i);vec3 o=fract(q)-.5;
         float st=smoothstep(.16,.0,length(o))*step(.975,r)*smoothstep(.08,.4,h)*(.55+.45*sin(t*(1.+r*3.)+r*90.));
-        c+=vec3(1.,.93,.85)*st*2.2;
+        c+=vec3(1.,.93,.85)*st*2.2*night;
+        // northern lights: slow curtains low in the sky
+        if(aur>.01){float ax=atan(v.x,-v.z);float w=sin(ax*3.+t*.09)*.07+sin(ax*7.3-t*.13)*.03;float y0=.2+w,yy=(h-y0)*4.2;
+          float ray=.62+.38*sin(ax*46.+sin(ax*9.+t*.3)*3.+t*.5);float cu=smoothstep(0.,.09,yy)*exp(-max(yy,0.)*1.7)*ray*(.7+.3*sin(ax*2.1-t*.11));
+          c+=mix(vec3(.12,1.,.5),vec3(.5,.25,1.),smoothstep(.15,1.1,yy))*max(cu,0.)*aur*1.15;}
         float md=dot(v,moon),disc=smoothstep(.99785,.9981,md);
         vec3 mq=(v-moon)*34.;float cr=smoothstep(.35,.0,length(mq.xy-vec2(-.7,.5)))*.16+smoothstep(.5,.1,length(mq.xy-vec2(.5,-.4)))*.13+smoothstep(.28,.0,length(mq.xy-vec2(.6,.9)))*.12+smoothstep(.3,.0,length(mq.xy-vec2(-.5,-1.)))*.12;
-        c+=vec3(1.,.86,.66)*(pow(max(md,0.),200.)*.32+pow(max(md,0.),22.)*.13);
-        c=mix(c,vec3(1.02,.93,.76)-cr,disc);
+        c+=vec3(1.,.86,.66)*(pow(max(md,0.),200.)*.32+pow(max(md,0.),22.)*.13)*night;
+        c=mix(c,vec3(1.02,.93,.76)-cr,disc*min(1.,.25+night));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -62,17 +66,29 @@ function ground() {
   }
   rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   rg.computeVertexNormals();
-  const m = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: .25 }));
+  const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: .25 });
+  gm.onBeforeCompile = s => {
+    s.uniforms.uSnow = season.snow; s.uniforms.uTint = season.grass;
+    s.vertexShader = 'uniform float uSnow;uniform vec3 uTint;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb=mix(vColor.rgb*uTint,vec3(.42,.5,.68),uSnow*.92);');
+  };
+  const m = new THREE.Mesh(rg, gm);
   m.receiveShadow = true;
   return m;
 }
+
+// Tints that every plant shares, so the season can change while the game runs
+const season = { snow: { value: 0 }, tree: { value: new THREE.Color(1, 1, 1) }, grass: { value: new THREE.Color(1, 1, 1) } };
 
 // One wind for everything: slow gusts travel through the clearing in the same direction.
 // Grass bends as a blade; on trees the trunk hardly moves and only the branch tips stir.
 function sway(mat, tree, time) {
   mat.onBeforeCompile = s => {
-    s.uniforms.uT = time;
-    s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>',
+    s.uniforms.uT = time; s.uniforms.uSnow = season.snow; s.uniforms.uTint = tree ? season.tree : season.grass;
+    s.vertexShader = 'uniform float uT,uSnow;uniform vec3 uTint;\n' + s.vertexShader.replace('#include <color_vertex>',
+      `#include <color_vertex>
+       ${tree ? `float leafy=smoothstep(1.2,1.6,position.y);vColor.rgb*=mix(vec3(1.),uTint,leafy);
+       vColor.rgb=mix(vColor.rgb,vec3(.74,.84,1.),uSnow*leafy*smoothstep(.12,.62,normal.y)*(.45+.55*smoothstep(.0,1.,length(position.xz))));`
+        : 'vColor.rgb=mix(vColor.rgb*uTint,vec3(.52,.61,.8),uSnow*(.45+.5*smoothstep(.05,.3,position.y)));'}`).replace('#include <begin_vertex>',
       `#include <begin_vertex>
        #ifdef USE_INSTANCING
        vec3 ip=vec3(instanceMatrix[3]);
@@ -212,18 +228,49 @@ function fireflies(n, time) {
   for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 3.8 + r() * 9; p.push(Math.cos(a) * d, GROUND + .3 + r() * 3.4, Math.sin(a) * d - 2); s.push(r() * 100, .6 + r()); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('s', new THREE.Float32BufferAttribute(s, 2));
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, px: { value: 1 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, px: { value: 1 }, pw: { value: 1 } },
     vertexShader: `attribute vec2 s;uniform float t,px;varying float a;void main(){vec3 q=position;float k=t*.32*s.y+s.x;
       q+=vec3(sin(k*1.7)+sin(k*.6)*1.3,sin(k*2.3)*.45,cos(k*1.3)+cos(k*.5)*1.2);a=pow(.5+.5*sin(t*1.9*s.y+s.x*7.),3.);
       vec4 v=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;gl_PointSize=px*(.13*s.y+.06)/-v.z;}`,
-    fragmentShader: `varying float a;void main(){float d=length(gl_PointCoord*2.-1.);float k=pow(max(1.-d,0.),2.6);
-      gl_FragColor=vec4(vec3(1.,.86,.36)*k*a*3.4,1.);
+    fragmentShader: `uniform float pw;varying float a;void main(){float d=length(gl_PointCoord*2.-1.);float k=pow(max(1.-d,0.),2.6);
+      gl_FragColor=vec4(vec3(1.,.86,.36)*k*a*3.4*pw,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`,
   });
   const q = new THREE.Points(g, m); q.frustumCulled = false; return q;
 }
+
+// Snowflakes or leaves drifting down with the wind; the shader wraps them around the clearing
+function falling(n, time) {
+  const g = new THREE.BufferGeometry(), p = [], s = [], r = rng(63);
+  for (let i = 0; i < n; i++) { p.push((r() - .5) * 22, r() * 10, -9 + r() * 13); s.push(r() * 100, .6 + r() * .8, r()); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('s', new THREE.Float32BufferAttribute(s, 3));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { t: time, px: { value: 1 }, amt: { value: 0 }, leaf: { value: 0 } },
+    vertexShader: `attribute vec3 s;uniform float t,px,amt,leaf;varying float a,rot;varying vec3 col;void main(){vec3 q=position;float sp=mix(.5,.42,leaf)*s.y;
+      q.y=mod(position.y-t*sp,10.)-1.6;q.x=mod(position.x+11.+t*.22+sin(t*.7*s.y+s.x)*mix(.35,.8,leaf),22.)-11.;q.z+=cos(t*.5*s.y+s.x)*.4;
+      vec4 v=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;gl_PointSize=px*mix(.05,.15,leaf)*s.y/-v.z;
+      a=amt*smoothstep(1.6,3.4,-v.z)*smoothstep(-1.6,-1.,q.y)*step(s.z,mix(1.,.4,leaf));rot=s.x+t*(1.2+s.z);
+      col=mix(vec3(.93,.96,1.),mix(vec3(.95,.42,.08),vec3(1.,.72,.12),s.z*2.5),leaf);}`,
+    fragmentShader: `uniform float leaf;varying float a,rot;varying vec3 col;void main(){vec2 q=gl_PointCoord*2.-1.;float c=cos(rot),z=sin(rot);q=mat2(c,-z,z,c)*q;
+      float snow=smoothstep(1.,.25,length(q));float w=.12+.5*abs(sin(rot*1.7));float lf=smoothstep(1.,.8,length(vec2(q.x/(w*(1.-q.y*q.y*.55)),q.y)));
+      float k=mix(snow*.9,lf,leaf)*a;if(k<.01)discard;gl_FragColor=vec4(col*mix(.95,.55+.35*abs(cos(rot*1.7)),leaf),k);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }`,
+  });
+  const q = new THREE.Points(g, m); q.frustumCulled = false; q.visible = false; return q;
+}
+
+// The clearing at different times. Colours: sky from top to horizon, glow of the sun, fog, sky light, ground light, side light, back light
+const MOODS = {
+  abend: { c: ['#1a0d33', '#5c2a72', '#e0607a', '#ff9a4a', '#43204c', '#9a86d8', '#3a2c34', '#ff8f60', '#a9bcff', '#c06a9a', '#7a58b0'], v: [.026, .95, 2.4, 2.3, 1, 0, 1, 0, 0], tree: [1, 1, 1], grass: [1, 1, 1] },
+  morgen: { c: ['#3b6fb5', '#8fb7dc', '#ffcf9e', '#ffb050', '#c39a86', '#c6d6f5', '#6d6a3c', '#ffc070', '#dfe9ff', '#ffe0bd', '#e3d4e6'], v: [.021, 1.45, 5.2, 1.6, 0, 0, .15, 0, 0], tree: [1.75, 1.55, .85], grass: [1.75, 1.45, .8] },
+  herbst: { c: ['#2b1a3f', '#8c4150', '#f58a45', '#ffc04a', '#6a3530', '#d09a8a', '#4a3022', '#ffa04a', '#ffd2a8', '#d98a5a', '#a4557a'], v: [.026, 1.1, 3.4, 2, .5, 0, .5, 0, 1], tree: [9.5, .95, .22], grass: [2.5, 1.1, .6] },
+  nacht: { c: ['#030716', '#0c1f45', '#235a7d', '#2f8a96', '#0e2340', '#6b93e0', '#14222c', '#4f8dff', '#c4e2ff', '#2f6ea5', '#3a4f9a'], v: [.026, .9, 1.7, 3.2, 1.7, 1, 1.7, 0, 0], tree: [.8, 1, 1.35], grass: [.75, 1, 1.25] },
+  winter: { c: ['#101c40', '#46629c', '#d9a7bf', '#ffc0a0', '#6f7ea6', '#b5cbff', '#5a6480', '#ffb08a', '#dbe9ff', '#b9c7e6', '#8d9fd0'], v: [.026, 1.05, 2.2, 2.4, .9, 0, 0, 1, 0], tree: [.9, 1, 1.1], grass: [.9, 1, 1.1] },
+};
 
 function mist() {
   const [c, g] = canvas(256, 256), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -347,7 +394,7 @@ export function buildWorld(renderer, hi) {
   const sk = sky(), lan = lanterns(hi), ms = mist(), ff = fireflies(hi ? 70 : 34, time), tb = table(hi), rg = ring();
   scene.add(sk, ground(), grass(hi ? 5200 : 1300, time), forest(hi ? 120 : 70, time), lan.g, ms, ff, tb.g, rg, mushrooms());
 
-  scene.add(new THREE.HemisphereLight('#9a86d8', '#3a2c34', .95));
+  const hemi = new THREE.HemisphereLight('#9a86d8', '#3a2c34', .95), fl = falling(hi ? 900 : 380, time); scene.add(hemi, fl);
   const key = new THREE.SpotLight('#ffdcae', 330, 26, .72, .75, 1.9);
   key.position.set(1.6, 8.2, 2.6); key.target.position.set(0, 0, -.4); key.castShadow = true;
   key.shadow.mapSize.setScalar(hi ? 2048 : 1024); key.shadow.camera.near = 2; key.shadow.camera.far = 14; key.shadow.bias = -.0004; key.shadow.normalBias = .018; key.shadow.radius = 5;
@@ -370,14 +417,30 @@ export function buildWorld(renderer, hi) {
   { const im = g.getImageData(0, 0, 512, 358), d = im.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(im, 0, 0); }
   const inlay = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 1.66).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex(cv), roughness: 1, envMapIntensity: .3 })); inlay.position.set(0, -.016, -.04); inlay.receiveShadow = true; tray.add(inlay);
 
+  // the mood in use, blended towards the wanted one
+  const su = sk.material.uniforms, mc = [su.zen.value, su.mid.value, su.hor.value, su.glow.value, scene.fog.color, hemi.color, hemi.groundColor, sun.color, rimL.color];
+  const pack = k => ({ c: MOODS[k].c.map(lin), v: MOODS[k].v, tree: new THREE.Color(...MOODS[k].tree), grass: new THREE.Color(...MOODS[k].grass) });
+  const have = { v: [...MOODS.abend.v] }; let mood = 'abend', goal = pack('abend'), moving = 0;
+  function blend(k) {
+    mc.forEach((c, i) => c.lerp(goal.c[i], k));
+    ms.children.forEach((s, i) => s.material.color.lerp(goal.c[i % 2 ? 9 : 10], k));
+    season.tree.value.lerp(goal.tree, k); season.grass.value.lerp(goal.grass, k);
+    have.v = have.v.map((x, i) => x + (goal.v[i] - x) * k);
+    const [fog, hi2, sn, rl, night, aur, flies, snow, leaf] = have.v;
+    scene.fog.density = fog; hemi.intensity = hi2; sun.intensity = sn; rimL.intensity = rl; su.night.value = night; su.aur.value = aur; ff.material.uniforms.pw.value = flies; ff.visible = flies > .02; season.snow.value = snow;
+    const a = Math.max(snow, leaf); fl.visible = a > .02; fl.material.uniforms.amt.value = a; fl.material.uniforms.leaf.value = goal.v[8] > goal.v[7] ? 1 : goal.v[7] > goal.v[8] ? 0 : leaf > snow ? 1 : 0;
+  }
+
   const cur = { col: new THREE.Color(HEX.r), want: new THREE.Color(HEX.r), key: 'r', at: 0, wantAt: 0, dir: 1, wantDir: 1, flash: 0 };
   return {
-    scene, tray, key, flash, ring: rg, fireflies: ff, cur, wood: tb.wood, bark: tb.bark, groundY,
+    scene, tray, key, flash, ring: rg, fireflies: ff, falling: fl, cur, wood: tb.wood, bark: tb.bark, groundY,
+    mood(k, now) { if (!MOODS[k]) k = 'abend'; if (k === mood) return; mood = k; goal = pack(k); moving = 4; if (now) { blend(1); moving = 0; } },
     setColour(k) { if (HEX[k] && k !== 'w') { cur.key = k; cur.want.set(HEX[k]); } },
     update(t, dt, calm) {
       time.value = lan.time.value = sk.material.uniforms.t.value = t;
       const k = 1 - Math.exp(-dt * 5);
       cur.col.lerp(cur.want, k);
+      if (moving > 0) { moving -= dt; blend(moving <= 0 ? 1 : 1 - Math.exp(-dt * 1.7)); }
       la.color.copy(cur.col); lb.color.copy(cur.col);
       la.intensity = lb.intensity = 26 * (1 + cur.flash * .9) * (1 + (calm ? 0 : Math.sin(t * 7.3) * .03 + Math.sin(t * 11.9) * .03));
       for (const c of COLS) { const u = lan.power[c], w = c === cur.key ? 1.7 + cur.flash * .9 : .7; u.value += (w - u.value) * k; }
