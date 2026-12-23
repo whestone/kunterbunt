@@ -460,7 +460,7 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
   <div class="box" role="dialog" aria-modal="true" aria-labelledby="noteh">
     <h2 id="noteh"></h2>
     <p id="notep"></p>
-    <div class="row"><button class="btn hot" id="notebtn" type="button">Neues Spiel</button></div>
+    <div class="row"><button class="btn" id="notebtn" type="button">Neues Spiel</button><button class="btn hot" id="rejoin" type="button">Wieder beitreten</button></div>
   </div>
 </div>
 
@@ -1407,6 +1407,14 @@ function hostData(conn,m){
  if(!m||typeof m!=='object')return;
  const g=NET.guests.find(x=>x.conn===conn);
  if(m.t==='hello'&&!g){
+  // someone who lost the connection gets the old seat back
+  const name=cleanName(m.name),i=NET.started&&S&&S.net&&NET.gone?NET.gone.findIndex(x=>x.name===name):-1;
+  if(i>=0){
+   const {seat,ch}=NET.gone.splice(i,1)[0];
+   NET.guests.push({conn,name,ch,seat});S.humans[seat]=true;
+   log(`${name} ist wieder da`);say(seat,'Bin zurück!');
+   conn.send({...NET.lobby,you:seat});return go();
+  }
   const no=NET.started?'Das Spiel an diesem Tisch läuft schon.':NET.guests.length>=3?'Der Tisch ist schon voll.':'';
   if(no){conn.send({t:'bye',why:no});setTimeout(()=>conn.close(),800);return}
   NET.guests.push({conn,name:cleanName(m.name),ch:freeChar(m.ch,-1),seat:null});
@@ -1422,7 +1430,7 @@ function hostDrop(conn){
  const i=NET.guests.findIndex(x=>x.conn===conn);if(i<0)return;
  const g=NET.guests.splice(i,1)[0];
  if(!NET.started||g.seat==null||!S||!S.net)return lobbyUpdate();
- S.humans[g.seat]=false;
+ S.humans[g.seat]=false;(NET.gone=NET.gone||[]).push({seat:g.seat,name:g.name,ch:g.ch});
  log(`${S.names[g.seat]} hat den Tisch verlassen. Der Computer spielt weiter.`);
  if(S.turn===g.seat)S.drawn=null;
  go();
@@ -1431,7 +1439,7 @@ function netStart(){
  if(!NET||NET.role!=='host')return;
  const L=NET.lobby,hum=lobbyPlayers(),n=Math.max(L.seats,hum.length),chars=lobbyChars(),ai=aiFor(chars,n-hum.length);
  NET.guests.forEach((g,i)=>g.seat=i+1);
- NET.started=true;ME=0;picking=null;clearTimeout(T);
+ NET.started=true;NET.gone=[];ME=0;picking=null;clearTimeout(T);
  S={n,names:[...hum,...ai.map(o=>o.n)],av:[...chars,...ai.map(o=>o.a)],humans:[...hum.map(()=>true),...ai.map(()=>false)],
   scores:Array(n).fill(0),round:1,r:cleanRules(RSET),log:[],cfg:{opp:Math.min(3,n-1),r:RSET},lvl:null,ai:1,net:true};
  $('lobby').hidden=true;$('over').hidden=true;
@@ -1498,10 +1506,10 @@ function guestData(m){
  }
 }
 function guestLost(){
- const inGame=S&&S.view;
+ const inGame=S&&S.view,code=NET.code;
  netLeave();
  $('lobby').hidden=true;
- if(inGame){$('noteh').textContent='Verbindung getrennt';$('notep').textContent='Die Verbindung zum Tisch ist abgebrochen, oder der Gastgeber hat den Tisch geschlossen.';$('note').hidden=false;$('notebtn').focus()}
+ if(inGame){$('noteh').textContent='Verbindung getrennt';$('notep').textContent='Die Verbindung zum Tisch ist abgebrochen, oder der Gastgeber hat den Tisch geschlossen. Dein Platz bleibt frei, solange der Tisch offen ist.';$('joincode').value=code;$('note').hidden=false;$('rejoin').focus()}
  else{openSetup(true);netErr('Der Tisch wurde geschlossen.')}
 }
 // Leaving: a guest ends up at the setup dialog; a host keeps playing alone against the computer
@@ -1644,6 +1652,7 @@ document.addEventListener('click',e=>{
   case 'lback':$('lobby').hidden=true;return;
   case 'leavebtn':return netQuit();
   case 'copylink':return copyLink();
+  case 'rejoin':$('note').hidden=true;openSetup(true);return netJoin();
   case 'notebtn':$('note').hidden=true;return openSetup();
   case 'rulesbtn':$('rlvl').innerHTML=S&&S.lvl!=null&&!inTitle()?`<h3>Level ${S.lvl+1}: ${LEVELS[S.lvl].t}</h3><ul>${LEVELS[S.lvl].g.map(([t])=>`<li>${t}</li>`).join('')}</ul>`:'';$('rnow').innerHTML=ruleWords(S?S.r:RSET).map(x=>`<li>${x}</li>`).join('');$('rules').hidden=false;return;
   case 'gfxbtn':{const q=V3||GQ!=='2d'&&!GQ?GQ||autoQ():GQ||'2d';for(const r of document.getElementsByName('gq'))r.checked=r.value===(V3?q:'2d');for(const r of document.getElementsByName('tempo'))r.checked=+r.value===TEMPO;for(const r of document.getElementsByName('mood'))r.checked=r.value===MOOD;$('moods').hidden=$('backbox').hidden=!V3;if(V3)drawBacks();$('gfxerr').textContent='';$('gfx').hidden=false;return}
