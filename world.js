@@ -67,16 +67,23 @@ function ground() {
   return m;
 }
 
-function sway(mat, amp, time) {
+// One wind for everything: slow gusts travel through the clearing in the same direction.
+// Grass bends as a blade; on trees the trunk hardly moves and only the branch tips stir.
+function sway(mat, tree, time) {
   mat.onBeforeCompile = s => {
     s.uniforms.uT = time;
     s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
        #ifdef USE_INSTANCING
        vec3 ip=vec3(instanceMatrix[3]);
-       transformed.x+=sin(uT*1.6+ip.x*.7+ip.z*.5)*${amp}*pow(max(position.y,0.),1.6);
-       transformed.z+=cos(uT*1.2+ip.x*.4)*${amp}*.6*pow(max(position.y,0.),1.6);
-       #endif`);
+       vec3 wl=(transpose(mat3(instanceMatrix))*vec3(.86,0.,.5))/dot(vec3(instanceMatrix[0]),vec3(instanceMatrix[0]));
+       float wp=dot(ip.xz,vec2(.86,.5)),hy=max(position.y,0.);
+       float gust=(.5+.5*sin(uT*.42-wp*.22))*(.6+.4*sin(uT*.17-wp*.09+ip.z*.05));
+${tree ? `       float tip=length(position.xz);
+       transformed+=wl*hy*hy*.0011*(gust+.12*sin(uT*.8+ip.x*1.7+ip.z));
+       transformed.y+=tip*(.003+.008*gust)*sin(uT*.9+position.x*1.9+position.z*2.3+hy*1.4+ip.x*2.1);
+` : `       transformed+=wl*pow(hy,1.6)*(.42*gust+.07*sin(uT*2.1+ip.x*2.3+ip.z*1.7));
+`}       #endif`);
   };
   return mat;
 }
@@ -96,7 +103,7 @@ function grass(n, time) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const m = new THREE.InstancedMesh(g, sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), .28, time), n);
+  const m = new THREE.InstancedMesh(g, sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false, time), n);
   const o = new THREE.Object3D(), rr = rng(5), c = new THREE.Color();
   for (let i = 0; i < n; i++) {
     const a = rr() * 6.283, d = 2.1 + Math.pow(rr(), 1.5) * 15, x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -137,7 +144,7 @@ function forest(n, time) {
   }
   [3, 8, 21].forEach((s, gi) => {
     const mine = list.filter((_, i) => i % 3 === gi);
-    const m = new THREE.InstancedMesh(pine(s), sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), .0022, time), mine.length);
+    const m = new THREE.InstancedMesh(pine(s), sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true, time), mine.length);
     mine.forEach(([x, z, d], i) => {
       o.position.set(x, groundY(x, z) - .15, z); o.rotation.set((r() - .5) * .06, r() * 6.28, (r() - .5) * .06);
       const s2 = .95 + r() * .75 + d * .012; o.scale.set(s2 * (.9 + r() * .25), s2 * (1 + r() * .35), s2 * (.9 + r() * .25)); o.updateMatrix();
@@ -351,9 +358,11 @@ export function buildWorld(renderer, hi) {
   scene.add(key, key.target, rimL, sun, la, lb, flash);
 
   // a slanted tray for the two piles, so the cards face the player
-  const tray = new THREE.Group(); tray.position.set(0, .16, .2); tray.rotation.x = .27; scene.add(tray);
+  const tray = new THREE.Group(); tray.position.set(0, .3, .2); tray.rotation.x = .27; scene.add(tray);
   const tm = new THREE.MeshPhysicalMaterial({ map: tex(woodTex('#3a1d10', '#8f5429', 512, 256, 21), 1, 1), roughness: .45, clearcoat: hi ? .6 : 0, clearcoatRoughness: .3, envMapIntensity: .7 });
-  const base = new THREE.Mesh(new RoundedBoxGeometry(2.72, .3, 1.9, 4, .07), tm); base.position.y = -.17; base.castShadow = base.receiveShadow = true; tray.add(base);
+  // a wedge that stands on the felt: its top is slanted, its underside lies flat on the table
+  const side = new THREE.Shape([[-.92, -.05], [.92, -.05], [.935, -.066], [-.775, -.54]].map(q => new THREE.Vector2(...q)));
+  const base = new THREE.Mesh(new THREE.ExtrudeGeometry(side, { depth: 2.66, bevelSize: .03, bevelThickness: .03, bevelSegments: 3 }).rotateY(-Math.PI / 2).translate(1.33, 0, 0), tm); base.castShadow = base.receiveShadow = true; tray.add(base);
   const lip = new THREE.Mesh(new RoundedBoxGeometry(2.72, .13, .1, 3, .04), tm); lip.position.set(0, .015, .88); lip.castShadow = lip.receiveShadow = true; tray.add(lip);
   const [cv, g] = canvas(512, 358); g.fillStyle = '#0d3a45'; g.fillRect(0, 0, 512, 358);
   g.strokeStyle = 'rgba(255,214,140,.5)'; g.lineWidth = 3;

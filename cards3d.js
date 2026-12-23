@@ -245,6 +245,27 @@ export class CardFactory {
     if (!t) this.tex.set(k, t = this.texture(paintFace(c, this.w)));
     return t;
   }
+  // A wild card carries a second face in the wished colour; k (0..1) lets it spread from the middle.
+  wishable(mat) {
+    const u = mat.userData.wish = { map2: { value: this.backTex }, wk: { value: 0 } };
+    mat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, u);
+      s.fragmentShader = s.fragmentShader
+        .replace('void main() {', 'uniform sampler2D map2;uniform float wk;\nvoid main() {')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float wd=length((vMapUv-.5)*vec2(1.,1.5))-wk*1.02,wm=(1.-smoothstep(-.025,.025,wd))*step(.001,wk);
+          vec3 wc=texture2D(map2,vMapUv).rgb;diffuseColor.rgb=diffuse*mix(sampledDiffuseColor.rgb,wc,wm);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance=emissive*mix(emissiveColor.rgb,wc,wm)+(wc*1.6+.5)*smoothstep(.09,0.,abs(wd))*step(.001,wk)*(1.-smoothstep(.75,.95,wk));`);
+    };
+    mat.customProgramCacheKey = () => 'wish';
+  }
+  // Shows the wild card m in colour col, spread to k
+  tint(m, col, k) {
+    const f = m.userData.front, u = f?.userData.wish; if (!u) return;
+    u.map2.value = this.faceTex({ c: col, v: m.userData.c.v }); u.wk.value = k;
+    if (f.iridescence !== undefined) { f.iridescence = 1 - .97 * k; f.metalness = .25 * (1 - k); f.roughness = .35 + .25 * k; }
+  }
   // c = null makes a card whose front nobody may know
   make(c) {
     const front = c ? this.material(this.faceTex(c), c.c === 'w') : this.back;
@@ -253,6 +274,7 @@ export class CardFactory {
     m.castShadow = true; m.receiveShadow = true;
     if (c) { front.color.setScalar(TABLE_K); front.emissiveIntensity = .14; }
     m.userData = { c, front: c ? front : null, dim: 0, lit: 0 };
+    if (c && c.c === 'w') { this.wishable(front); if (c.col) this.tint(m, c.col, 1); }
     return m;
   }
   drop(m) { m.removeFromParent(); m.userData.front?.dispose(); }

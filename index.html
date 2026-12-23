@@ -169,7 +169,7 @@ legend{font-weight:600;margin-bottom:8px}
 .is3d #msg{grid-column:2;grid-row:1;justify-self:center;background:rgba(28,10,38,.78);border-radius:999px;padding:7px 20px;font-size:clamp(16px,2.3vh,21px);box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .is3d #msg:empty,.is3d:has(#pick:not([hidden])) #msg{visibility:hidden}
 .is3d #log{grid-column:1;grid-row:1;text-align:left;align-self:end;min-height:0;color:#f3e4f3;text-shadow:0 1px 3px #1b0920,0 0 10px #1b0920}
-.is3d .me{grid-column:3;grid-row:1;margin:0;justify-self:end;pointer-events:auto;background:rgba(28,10,38,.78);padding:6px 8px 6px 6px}
+.is3d .me{grid-column:3;grid-row:1;margin:0;flex-wrap:nowrap;white-space:nowrap;justify-self:end;pointer-events:auto;background:rgba(28,10,38,.78);padding:6px 8px 6px 6px}
 .is3d .me.on{background:rgba(70,38,20,.86)}.is3d .me .av{width:0;height:40px}.is3d .me .av>svg{display:none}.is3d .me .av .bub{left:46px}
 .is3d .me b{font-size:17px;line-height:1.1;display:block}
 .is3d #last{font-size:18px;min-height:50px;padding:0 22px;box-shadow:0 4px 0 #b07c00}
@@ -201,7 +201,7 @@ legend{font-weight:600;margin-bottom:8px}
 .opts{display:grid;gap:8px;margin:0 0 14px}
 .opts label{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.07);cursor:pointer;min-height:56px}
 .opts input{width:22px;height:22px;accent-color:var(--y);flex:none}.opts small{display:block;color:var(--mute);font-size:14px}
-@media(max-width:640px){
+@media(max-width:640px),(max-width:760px) and (min-height:521px){
 .is3d #bottom{grid-template-columns:minmax(0,1fr);justify-items:center;gap:7px}
 .is3d #msg,.is3d #log,.is3d .me{grid-column:1;grid-row:auto;justify-self:center}
 .is3d #log{text-align:center;order:-1}.is3d #log div:not(:last-child){display:none}
@@ -428,6 +428,7 @@ function icon(v){
 const corner=v=>v==='w4'?`<text y="12" font-size="34" ${TX}>+4</text>`:v==='wild'?`<g transform="scale(.9)">${wedges}</g>`:icon(v);
 const ARC=238.76;
 function cardSVG(c){
+ if(c.c==='w'&&c.col)c={...c,c:c.col};
  const bg=c.c==='w'
   ?COLS.map((k,i)=>`<circle cx="50" cy="78" r="38" fill="none" stroke="${HEX[k]}" stroke-width="7" stroke-dasharray="${ARC/4-6} ${ARC*3/4+6}" stroke-dashoffset="${-i*ARC/4}"/>`).join('')
   :`<g fill="#fff" opacity=".2">${SHAPE[c.c]}</g>`;
@@ -605,7 +606,7 @@ function runFx(){
   if(f.k==='play'){
    const d=f.p!==ME?720:440;
    const done=land(f.c.id,`#disc [data-id="${f.c.id}"]`);
-   fly(f.from,pile,cardSVG(f.c),{delay:t,r0:f.p!==ME?-25:0,r1:rot(f.c),d}).then(done);
+   fly(f.from,pile,cardSVG({...f.c,col:null}),{delay:t,r0:f.p!==ME?-25:0,r1:rot(f.c),d}).then(done);
    sfxAt('play',t+d-70);
    t+=d;
   }else if(f.k==='draw'){
@@ -659,7 +660,7 @@ function canPlay(c){
 function draw(p,k){
  const got=[];
  for(let i=0;i<k;i++){
-  if(!S.deck.length){if(S.disc.length<2)break;const t=S.disc.pop();S.deck=shuffle(S.disc);S.disc=[t];log('Der Stapel wird neu gemischt')}
+  if(!S.deck.length){if(S.disc.length<2)break;const t=S.disc.pop();for(const c of S.disc)delete c.col;S.deck=shuffle(S.disc);S.disc=[t];log('Der Stapel wird neu gemischt')}
   const c=S.deck.pop();S.hands[p].push(c);got.push(c);
  }
  if(got.length)FX.push({k:'draw',p,ids:got.map(c=>c.id)});
@@ -697,6 +698,8 @@ const SAY={skip:'Pause!',rev:'Kehrt!',d2:'+2!'};
 function play(p,c,chosen){
  const h=S.hands[p];
  h.splice(h.findIndex(x=>x.id===c.id),1);
+ // a wild card keeps the wished colour while it lies on the pile
+ if(c.c==='w')c.col=chosen;
  S.disc.push(c);S.col=c.c==='w'?chosen:c.c;S.drawn=null;
  FX.push({k:'play',p,c});
  if(c.c==='w'){FX.push({k:'wish',col:chosen});say(p,`${c.v==='w4'?'+4! ':''}${CN[chosen]}!`)}
@@ -842,9 +845,10 @@ function render(){
  });
 
  const shown=S.disc.slice(-3),t=top();
+ if(t.c==='w'&&!t.col&&HEX[S.col]&&S.col!=='w')t.col=S.col;
  $('disc').innerHTML=V3?'':shown.map(c=>`<div class="card" data-id="${c.id}" style="${hid(c.id)}--r:${rot(c)}deg">${cardSVG(c)}</div>`).join('');
  $('disc').style.setProperty('--cur',HEX[S.col]);
- $('disc').setAttribute('aria-label',`Oben liegt ${label(t)}`);
+ $('disc').setAttribute('aria-label',`Oben liegt ${label(t)}${t.c==='w'&&CN[S.col]?', gewünscht ist '+CN[S.col]:''}`);
  $('drawbtn').innerHTML=(V3?'':BACK+BACK+BACK)+`<span class="count${S.pend>0?' hot':''}">${S.pend>0?'+'+S.pend:S.deck.length}</span>`;
  $('drawbtn').classList.toggle('ok',my&&S.drawn==null&&(S.pend>0||!S.hands[ME].some(canPlay)));
  $('drawbtn').setAttribute('aria-label',S.pend>0?`${S.pend} Karten ziehen`:`Karte ziehen, ${S.deck.length} im Stapel`);
@@ -1210,7 +1214,11 @@ function labels(f){
 let viewN=0;
 async function loadView(q,progress){
  const n=++viewN;
- if(V3){V3.dispose();V3=null;document.body.classList.remove('is3d')}
+ if(V3){
+  V3.dispose();V3=null;document.body.classList.remove('is3d');
+  // the scene had placed these by hand; the flat view lays them out itself
+  for(const i of['seatL','seatT','seatR','hbL','hbT','hbR','drawbtn'])$(i).removeAttribute('style');
+ }
  lastHand='';
  if(q==='2d')return true;
  if(!hasGL())return false;

@@ -189,7 +189,7 @@ export async function create(opt) {
     const m = new THREE.Matrix4().lookAt(cam.pos, tgt, tmpO.up); cam.quat.setFromRotationMatrix(m);
     cam.quat.multiply(Q().setFromAxisAngle(V(1, 0, 0), -Math.atan((1 - 2 * fy) * tf)));
     scene.fog.density = .027 * 8.2 / Math.max(8.2, d);
-    W3.tray.scale.setScalar(lerp(1, 1.16, port));
+    { const k = lerp(1, 1.16, port); W3.tray.scale.setScalar(k); W3.tray.position.y = .3 * k; }
     for (const s of seats) if (s) placeSeat(s);
     layoutHand(); layoutTitle();
   }
@@ -283,9 +283,11 @@ export async function create(opt) {
   const slotBox = () => box;
   function layoutHand() {
     const k = order.length, u = unit(), safe = opt.safeBottom?.() || 0;
-    const cw = clamp(Math.min(H * .158, W * .25), 46, 176), ch = cw * 1.5, avail = Math.min(W - 26, cw * 9.5);
-    const step = k > 1 ? Math.min(cw * .64, (avail - cw) / (k - 1)) : 0, an = k > 1 ? Math.min(4.2, 25 / (k - 1)) : 0, mid = (k - 1) / 2;
-    const maxA = mid * an * PI / 180, base = H - safe - 10 - ch / 2 - (1 - Math.cos(maxA)) * cw * 4.4 - Math.sin(maxA) * cw * .5;
+    const cw = clamp(Math.min(H * .158, W * .25), 46, 176), ch = cw * 1.5;
+    const an = k > 1 ? Math.min(4.2, 25 / (k - 1)) : 0, mid = (k - 1) / 2, maxA = mid * an * PI / 180;
+    // the outer cards lean outwards, so their corners need room too
+    const avail = Math.min(W - 22 - Math.sin(maxA) * ch * 1.25, cw * 9.5), step = k > 1 ? Math.min(cw * .64, (avail - cw) / (k - 1)) : 0;
+    const base = H - safe - 10 - ch / 2 - (1 - Math.cos(maxA)) * cw * 4.4 - Math.sin(maxA) * cw * .5;
     slots = new Map(); box = { cw, ch, top: base - ch / 2, y: (H / 2 - base) * u, h: ch * u, x0: [], cx: [], step };
     order.forEach((id, i) => {
       const a = (i - mid) * an * PI / 180, px = W / 2 + (i - mid) * step, py = base + (1 - Math.cos(a)) * cw * 4.4;
@@ -340,6 +342,11 @@ export async function create(opt) {
     if (calm) return;
     COLS.forEach((k, i) => after(i * 60, () => sparks.burst(pileTop(), hex[k], hi ? 60 : 26, { speed: 6.5, up: 1.5, life: 1.3, size: .16, shape: k, shapes: .7, g: 4, hot: 2 })));
     wave(p, hex[col], 6.6, 1.1); after(130, () => wave(p, hex[col], 4.6, .9)); flashAt(p, hex[col], 26); shake(.3); bloomKick = 1;
+  }
+  // the black card takes on the wished colour
+  function tint(m, col) {
+    if (!m) return; const u = m.userData; u.tint = col;
+    tw({ dur: calm ? 1 : 750, step(k) { if (u.tint === col) F.tint(m, col, k < 1 ? .02 + .98 * io(k) : 1); } });
   }
   function vortex(dir) {
     W3.cur.flash = .8; if (calm) return;
@@ -415,13 +422,13 @@ export async function create(opt) {
     let t = o.wait || 0, colDelay = 0;
     for (const f of fx) {
       if (f.k === 'play') {
-        const mineP = f.p === ME, c = f.c, d = mineP ? 520 : 760; let m = mineP && hand.get(c.id);
+        const wish = fx.find(x => x.k === 'wish'), mineP = f.p === ME, c = f.c, d = mineP ? 520 : 760; let m = mineP && hand.get(c.id);
         const idx = Math.max(0, S.disc.findIndex(x => x.id === c.id));
         if (m) { hand.delete(c.id); const g = m.userData.glow; if (g) { m.remove(g); m.userData.glow = null; } m.userData.hand = false; }
         else { m = F.make(c); const s = seats[f.p]; if (s) { m.position.copy(s.an.fanPos(V(0, 0, 0))); m.quaternion.copy(s.an.fan.getWorldQuaternion(qa)); m.scale.setScalar(.62); } m.visible = false; scene.add(m); }
         if (hover === c.id) hover = null; if (focused === c.id) focused = null;
-        m.castShadow = m.receiveShadow = true; const twin = pile.get(c.id); if (twin && twin !== m) drop(twin); pile.set(c.id, m);
-        const act = !/^\d$/.test(c.v), wish = fx.find(x => x.k === 'wish'), colour = hex[c.c === 'w' ? 'y' : c.c];
+        if (c.c === 'w') { F.tint(m, wish?.col || 'r', 0); m.userData.tint = wish?.col; } m.castShadow = m.receiveShadow = true; const twin = pile.get(c.id); if (twin && twin !== m) drop(twin); pile.set(c.id, m);
+        const act = !/^\d$/.test(c.v), colour = hex[c.c === 'w' ? 'y' : c.c];
         fly(m, scene, () => pileGoal(c.id, idx), {
           delay: t, dur: d, arc: V(0, mineP ? .5 : 1.25, 0), spin: (act ? 4 : 2) * PI * (mineP ? 1 : -1), axis: V(0, 0, 1), bend: .75, trail: colour, shape: c.c === 'w' ? null : c.c,
           start() { m.userData.dim = 0; m.userData.front.emissiveIntensity = .14; if (mineP) tw({ dur: d, step(k) { m.userData.front.color.setScalar(lerp(.92, TABLE_K, k)); } }); const s = seats[f.p]; if (s) { s.an.react('play'); } },
@@ -448,7 +455,7 @@ export async function create(opt) {
         }
         t += i * 62 + 450;
       } else if (f.k === 'sfx') opt.sfxAt(f.s, t);
-      else if (f.k === 'wish') { after(Math.max(0, t - 40), () => wishFx(f.col)); opt.sfxAt('wish', Math.max(0, t - 60)); }
+      else if (f.k === 'wish') { const w = fx.find(x => x.k === 'play'); after(Math.max(0, t - 40), () => wishFx(f.col)); if (w) tw({ delay: t + 60, dur: 1, done() { tint(pile.get(w.c.id), f.col); } }); opt.sfxAt('wish', Math.max(0, t - 60)); }
       else if (f.k === 'dir') after(t, () => vortex(S.dir));
       else if (f.k === 'zap') { after(t, () => zap(f.p, f.n)); opt.sfxAt('zap', t); t += 260; }
       else if (f.k === 'skip') after(t, () => dizzy(f.p));
@@ -461,6 +468,7 @@ export async function create(opt) {
     for (const s of seats) if (s) { const n = Math.max(0, s.total - s.wait); if (n !== s.count) { s.count = n; fanOut(s); } }
     const last = S.disc.slice(-14);
     last.forEach((c, i) => { if (!pile.has(c.id)) { const m = F.make(c), g = pileGoal(c.id, S.disc.length - last.length + i); scene.add(m); m.position.copy(g.p); m.quaternion.copy(g.q); m.scale.setScalar(g.s); pile.set(c.id, m); } });
+    for (const c of last) if (c.col && !fx.some(f => f.k === 'play' && f.c.id === c.id)) { const m = pile.get(c.id); if (m && m.userData.tint !== c.col) { m.userData.tint = c.col; F.tint(m, c.col, 1); } }
     if (!colDelay && !fx.some(f => f.k === 'wish')) W3.setColour(S.col);
     if (!fx.some(f => f.k === 'play')) tidy();
     deckN = S.deck.length; pend = S.pend || 0;
