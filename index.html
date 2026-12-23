@@ -1225,7 +1225,7 @@ async function loadView(q,progress){
  const m=await import('./scene.js');
  const v=await m.create({mount:$('stage'),quality:q,auto:true,reduced:RM,progress,sfx,sfxAt,
   onCard:id=>humanPlay(id),onFrame:labels,
-  onHand:b=>document.documentElement.style.setProperty('--hh',Math.round(innerHeight-b.top+b.ch*.13+8)+'px'),
+  onHand:b=>document.documentElement.style.setProperty('--hh',Math.round(innerHeight-b.top+b.ch*.2+10)+'px'),
   onFail:()=>{if(V3){loadView('2d').then(()=>S&&render())}}});
  if(n!==viewN){v.dispose();return false}
  V3=v;document.body.classList.add('is3d');v.fit();return true;

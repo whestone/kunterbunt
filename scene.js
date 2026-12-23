@@ -302,12 +302,15 @@ export async function create(opt) {
     let y = s.y, x = s.x, z = s.z, sc = s.s, a = s.a, rx = -.1, ry = 0;
     if (good) y += box.ch * .09 * u;
     if (hot) {
-      y = Math.max(y + box.ch * .2 * u, s.y + box.ch * .12 * u); z += .16; sc *= good ? 1.12 : 1.04; a *= .35;
+      y = Math.max(y + box.ch * .11 * u, s.y + box.ch * .12 * u); z += .16; sc *= good ? 1.12 : 1.04; a *= .35;
       if (!calm && hover === id) { ry = clamp((mouse.px - box.cx[s.i]) / box.cw, -.6, .6) * .5; rx = -.1 + clamp((mouse.py - box.top - box.ch * .4) / box.ch, -.6, .6) * .4; }
     } else {
       const hs = slots.get(hover ?? focused); if (hs) { const d = s.i - hs.i; x += Math.sign(d) * box.cw * .13 * u * Math.exp(-(Math.abs(d) - 1) * .8) * (box.step < box.cw * .5 ? 1.8 : 1); }
     }
-    return { p: V(x, y, z), q: Q().setFromEuler(E(rx, ry, a)), s: sc };
+    // the lifted card comes well towards the camera (looking the same size), so that neither it
+    // nor its glow can cut into the neighbours when it tilts
+    const f = hot ? .84 : 1;
+    return { p: V(x * f, y * f, z * f), q: Q().setFromEuler(E(rx, ry, a)), s: sc * f };
   };
   function handCard(c) {
     const m = F.make(c); m.castShadow = false; m.receiveShadow = false;
@@ -560,7 +563,7 @@ export async function create(opt) {
       if (u.kick > 0) { u.kick = Math.max(0, u.kick - dt * 2.4); if (!calm) m.position.x += Math.sin(T * 48 + id) * .022 * u.kick; }
       u.dim = damp(u.dim, good || (u.fly && !my) ? 0 : 1, 7, dt); u.lit = damp(u.lit, good ? 1 : 0, 8, dt);
       const k = lerp(1, .47, u.dim); u.front.color.setScalar(k * .92); u.front.emissiveIntensity = lerp(.36, .13, u.dim) + (hot && good ? .1 : 0);
-      if (u.glow) { u.glow.material.opacity = u.lit * (hot ? 1 : .62 + (calm ? 0 : Math.sin(T * 3.4 + slots.get(id)?.i * .5) * .16)); u.glow.visible = u.lit > .02; }
+      if (u.glow) { u.glow.position.z = damp(u.glow.position.z, hot ? -.05 : -.3, 16, dt); u.glow.material.opacity = u.lit * (hot ? 1 : .62 + (calm ? 0 : Math.sin(T * 3.4 + slots.get(id)?.i * .5) * .16)); u.glow.visible = u.lit > .02; }
     }
     if (titleOn) for (const m of titleCards) {
       const t = m.userData.t, i = m.userData.i; if (m.userData.fly || !t) continue;
