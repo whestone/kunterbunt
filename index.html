@@ -140,6 +140,11 @@ legend{font-weight:600;margin-bottom:8px}
 @media(max-height:620px){.fan{display:none}#hand{padding-top:12px}}
 /* rules and figures */
 .box.wide{max-width:640px}
+@media(min-width:561px){.opts{grid-template-columns:1fr 1fr!important}}#gfx fieldset{margin:14px 0 10px}#gfx h2+fieldset{margin-top:0}
+#backs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#backs+p{margin:8px 0 0}
+#backs button{display:grid;justify-items:center;gap:4px;padding:7px 3px 5px;border-radius:14px;border:2px solid transparent;background:rgba(255,255,255,.07);font-size:14.5px;font-weight:600;cursor:pointer}
+#backs img{width:100%;max-width:62px;border-radius:7px}#backs button[aria-pressed=true]{border-color:var(--y);background:rgba(248,194,28,.2)}#backs button:hover:not(:disabled){background:rgba(255,255,255,.15)}
+#backs button:disabled{cursor:default}#backs button:disabled img{filter:grayscale(.75) brightness(.55)}#backs span{display:flex;align-items:center;gap:3px}#backs span svg{width:16px;height:16px;fill:#ffcb3d}
 .glabel{font-weight:600;margin:0 0 8px}.gear{display:none;width:20px;height:20px}
 .seg.pre{margin:0 0 10px}.seg.wrap{flex-wrap:wrap}.seg.wrap label{flex:1 0 auto}.seg.wrap span{padding:0 12px}#moods{margin:18px 0 6px}#moods p{margin:8px 0 0}
 .tabs button{flex:1 1 auto;padding:0 8px;white-space:nowrap}
@@ -477,6 +482,11 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
       <label><input type="radio" name="gq" value="low"><span>3D sparsam<small>Ohne Leuchteffekte, schont den Akku</small></span></label>
       <label><input type="radio" name="gq" value="2d"><span>2D<small>Die flache Ansicht ohne Waldlichtung</small></span></label>
     </div>
+    <fieldset id="backbox">
+      <legend>Kartenrücken</legend>
+      <div id="backs"></div>
+      <p class="sub">Neue Rücken gibt es für Sterne aus den Leveln.</p>
+    </fieldset>
     <fieldset id="moods">
       <legend>Stimmung auf der Lichtung</legend>
       <div class="seg wrap">
@@ -489,7 +499,7 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
       <p class="sub" id="moodnote">Level bringen ihre eigene Stimmung mit.</p>
     </fieldset>
     <p class="err" id="gfxerr" role="status"></p>
-    <div class="row"><button class="btn hot close" type="button">Fertig</button></div>
+    <div class="row stick"><button class="btn hot close" type="button">Fertig</button></div>
   </div>
 </div>
 
@@ -588,6 +598,19 @@ let STARS={};try{const x=JSON.parse(localStorage.getItem(LKEY));if(x&&typeof x==
 const bits=i=>STARS[i]&7||0,nStars=b=>(b&1)+(b>>1&1)+(b>>2&1);
 const openLvl=i=>i===0||!!(bits(i-1)&1);
 const starRow=(b,cls='')=>`<span class="stars ${cls}" role="img" aria-label="${nStars(b)} von 3 Sternen">${[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${b>>i&1?'got':''}"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.500L12 17.500l-5.8 3.1 1.1-6.500L2.6 9.500l6.5-.9z"/></svg>`).join('')}</span>`;
+// Card backs as rewards: [key, name, stars needed, colour in the flat view]
+const BACKS=[['konfetti','Konfetti',0,'#3a1d44'],['wald','Mondwald',4,'#123c55'],['honig','Honig',10,'#c9761a'],['eis','Eisblume',18,'#4f93cf'],['gold','Gold',28,'#b9831f']];
+const allStars=()=>LEVELS.reduce((a,_,i)=>a+nStars(bits(i)),0);
+let RUECK='konfetti';try{RUECK=localStorage.getItem('kunterbunt-ruecken')||RUECK}catch(e){}
+function setBack(k){
+ const b=BACKS.find(x=>x[0]===k&&allStars()>=x[2])||BACKS[0],old=/(<rect x="6" y="6" width="88" height="138" rx="9" fill=")#\w+/;
+ RUECK=b[0];BACK=BACK.replace(old,'$1'+b[3]);if(V3)V3.back(RUECK);
+}
+let PICS={};
+function drawBacks(){
+ const n=allStars();
+ $('backs').innerHTML=BACKS.map(([k,t,need])=>`<button type="button" data-back="${k}" aria-pressed="${k===RUECK}"${n<need?' disabled':''}><img src="${PICS[k]||(PICS[k]=V3.backPic(k))}" alt=""><span>${n<need?`<svg viewBox="0 0 24 24" aria-label="Sterne nötig"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.800 3.1 1.1-6.5L2.600 9.5l6.5-.9z"/></svg>${need}`:t}</span></button>`).join('');
+}
 const fresh=()=>({turns:0,drawn:0,pen:0,hits:0,wild:0,act:0,zero:0,swaps:0,jumps:0,doubts:0,big:0,max:0,won:0,cols:{}});
 const PRESETS={
  bunt:['Kunterbunt',cleanRules({})],
@@ -640,7 +663,7 @@ function cardSVG(c){
  const big=c.c==='w'?'translate(50 78) scale(1.35)':'translate(50 80) scale(1.55)';
  return `<svg viewBox="0 0 100 150" aria-hidden="true"><rect x="1" y="1" width="98" height="148" rx="12" fill="#fff8ee"/><rect x="6" y="6" width="88" height="138" rx="9" fill="${HEX[c.c]}"/>${bg}<g transform="${big}">${icon(c.v)}</g><g transform="translate(20 25) scale(.48)">${corner(c.v)}</g><g transform="translate(80 125) rotate(180) scale(.48)">${corner(c.v)}</g></svg>`;
 }
-const BACK=`<svg viewBox="0 0 100 150" aria-hidden="true"><rect x="1" y="1" width="98" height="148" rx="12" fill="#fff8ee"/><rect x="6" y="6" width="88" height="138" rx="9" fill="#3a1d44"/><rect x="12" y="12" width="76" height="126" rx="6" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2"/><g transform="translate(50 75) rotate(-30)">${COLS.map((k,i)=>`<rect x="-30" y="${-26+i*13}" width="60" height="11" fill="${HEX[k]}"/>`).join('')}</g><text x="50" y="90" font-size="42" ${TX}>K</text></svg>`;
+let BACK=`<svg viewBox="0 0 100 150" aria-hidden="true"><rect x="1" y="1" width="98" height="148" rx="12" fill="#fff8ee"/><rect x="6" y="6" width="88" height="138" rx="9" fill="#3a1d44"/><rect x="12" y="12" width="76" height="126" rx="6" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2"/><g transform="translate(50 75) rotate(-30)">${COLS.map((k,i)=>`<rect x="-30" y="${-26+i*13}" width="60" height="11" fill="${HEX[k]}"/>`).join('')}</g><text x="50" y="90" font-size="42" ${TX}>K</text></svg>`;
 
 const label=c=>c.c==='w'?(c.v==='w4'?'Joker +4':'Joker'):`${CN[c.c]} ${{skip:'Pause',rev:'Kehrt',d2:'+2'}[c.v]||c.v}`;
 const pts=c=>/^\d$/.test(c.v)?+c.v:c.c==='w'?50:20;
@@ -1020,10 +1043,11 @@ function endRound(p){
  S.done=!!S.r.goal&&S.scores[p]>=S.r.goal;
  S.m.won=p===0?sum:0;if(p===0)S.m.turns++;
  if(S.lvl!=null){
-  const g=LEVELS[S.lvl].g,ok=p===0&&g[0][1](S.m),old=bits(S.lvl);
+  const g=LEVELS[S.lvl].g,ok=p===0&&g[0][1](S.m),old=bits(S.lvl),had=allStars();
   S.got=ok?1|(g[1][1](S.m)?2:0)|(g[2][1](S.m)?4:0):0;
   S.fresh=!old&&ok&&S.lvl+1<LEVELS.length;
   if(ok){STARS[S.lvl]=old|S.got;try{localStorage.setItem(LKEY,JSON.stringify(STARS))}catch(e){}}
+  S.prize=(BACKS.find(x=>x[2]>had&&x[2]<=allStars())||[])[1]||'';
  }
  say(p,'Gewonnen!');
  FX.push({k:'win',p});
@@ -1243,6 +1267,7 @@ function render(){
   if(L){
    $('overh').textContent=won?`Level ${S.lvl+1} geschafft!`:w===ME?'Knapp daneben':`${S.names[w]} war schneller`;
    $('overp').textContent=won?(S.fresh?`Level ${S.lvl+2}, „${LEVELS[S.lvl+1].t}“, ist jetzt offen.`:nStars(bits(S.lvl))>2?'Alle drei Sterne sind gesammelt.':'Fehlende Sterne kannst du in weiteren Versuchen holen.'):w===ME?'Gewonnen, aber die Hauptaufgabe ist nicht erfüllt.':'Versuch es gleich noch einmal, die Karten fallen jedes Mal anders.';
+   if(S.prize&&V3)$('overp').textContent+=` Neuer Kartenrücken: ${S.prize}, zu finden unter „Optionen“.`;
    $('lvlres').innerHTML=starRow(S.got||0,'large')+'<ul>'+L.g.map(([t],i)=>`<li class="${(S.got||0)>>i&1?'good':'bad'}">${t}</li>`).join('')+'</ul>';
   }
   $('next').hidden=guest;$('next').textContent=L?(won&&S.lvl+1<LEVELS.length?'Nächstes Level':'Nochmal'):S.done?'Noch ein Spiel':'Nächste Runde';$('newbtn2').textContent=guest?'Tisch verlassen':S.net?'Zum Tisch':L?'Alle Level':'Neues Spiel';
@@ -1568,7 +1593,7 @@ function openSetup(net){
 let LSEL=0;
 function drawLevels(){
  const n=LEVELS.reduce((a,_,i)=>a+nStars(bits(i)),0);
- $('lsum').textContent=n?`${n} von ${LEVELS.length*3} Sternen gesammelt.`:'Schaff die Hauptaufgabe, dann öffnet sich das nächste Level.';
+ $('lsum').textContent=n?`${n} von ${LEVELS.length*3} Sternen gesammelt.${(x=>x?` Beim ${x[2]}. gibt es einen neuen Kartenrücken.`:'')(BACKS.find(x=>x[2]>n))}`:'Schaff die Hauptaufgabe, dann öffnet sich das nächste Level.';
  $('lgrid').innerHTML=LEVELS.map((L,i)=>{
   const k=COLS[i%4],open=openLvl(i);
   return `<button type="button" class="lcard${open?'':' shut'}" data-lvl="${i}" aria-pressed="${i===LSEL}" aria-label="Level ${i+1}: ${L.t}, ${open?nStars(bits(i))+' von 3 Sternen':'noch gesperrt'}">${open?`<svg viewBox="0 0 100 128" aria-hidden="true"><rect x="1" y="1" width="98" height="126" rx="13" fill="#fff8ee"/><rect x="6" y="6" width="88" height="116" rx="9" fill="${HEX[k]}"/><g fill="#fff" opacity=".2" transform="translate(0 -24)">${SHAPE[k]}</g><text x="50" y="71" font-size="46" ${TX}>${i+1}</text></svg>${starRow(bits(i))}`:`<svg viewBox="0 0 100 128" aria-hidden="true"><rect x="1" y="1" width="98" height="126" rx="13" fill="#fff8ee" opacity=".35"/><rect x="6" y="6" width="88" height="116" rx="9" fill="#2c1637"/><g fill="none" stroke="#b79cc4" stroke-width="6"><path d="M38 60V50a12 12 0 0 1 24 0v10"/></g><rect x="32" y="59" width="36" height="28" rx="6" fill="#b79cc4"/></svg>`}</button>`;
@@ -1594,6 +1619,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.col)return pickColor(b.dataset.col);
  if(b.dataset.to)return pickSeat(+b.dataset.to);
  if(b.dataset.ch)return setChar(b.dataset.ch);
+ if(b.dataset.back){setBack(b.dataset.back);try{localStorage.setItem('kunterbunt-ruecken',RUECK)}catch(e){}drawBacks();$('backs').querySelector('[aria-pressed=true]').focus();return}
  if(b.dataset.lvl){LSEL=+b.dataset.lvl;drawLevels();$('lgrid').querySelector(`[data-lvl="${LSEL}"]`).focus();return}
  if(b.dataset.pre)return setRules(PRESETS[b.dataset.pre][1]);
  if('rset'in b.dataset){drawRules();$('rset').hidden=false;$('rset').querySelector('.box').scrollTop=0;return}
@@ -1620,7 +1646,7 @@ document.addEventListener('click',e=>{
   case 'copylink':return copyLink();
   case 'notebtn':$('note').hidden=true;return openSetup();
   case 'rulesbtn':$('rlvl').innerHTML=S&&S.lvl!=null&&!inTitle()?`<h3>Level ${S.lvl+1}: ${LEVELS[S.lvl].t}</h3><ul>${LEVELS[S.lvl].g.map(([t])=>`<li>${t}</li>`).join('')}</ul>`:'';$('rnow').innerHTML=ruleWords(S?S.r:RSET).map(x=>`<li>${x}</li>`).join('');$('rules').hidden=false;return;
-  case 'gfxbtn':{const q=V3||GQ!=='2d'&&!GQ?GQ||autoQ():GQ||'2d';for(const r of document.getElementsByName('gq'))r.checked=r.value===(V3?q:'2d');for(const r of document.getElementsByName('tempo'))r.checked=+r.value===TEMPO;for(const r of document.getElementsByName('mood'))r.checked=r.value===MOOD;$('moods').hidden=!V3;$('gfxerr').textContent='';$('gfx').hidden=false;return}
+  case 'gfxbtn':{const q=V3||GQ!=='2d'&&!GQ?GQ||autoQ():GQ||'2d';for(const r of document.getElementsByName('gq'))r.checked=r.value===(V3?q:'2d');for(const r of document.getElementsByName('tempo'))r.checked=+r.value===TEMPO;for(const r of document.getElementsByName('mood'))r.checked=r.value===MOOD;$('moods').hidden=$('backbox').hidden=!V3;if(V3)drawBacks();$('gfxerr').textContent='';$('gfx').hidden=false;return}
   case 'contbtn':enter();setMood();return go();
   case 'tnew':return openSetup();
   case 'tnet':return openSetup(true);
@@ -1676,7 +1702,7 @@ async function loadView(q,progress){
   onFail:()=>{if(V3){loadView('2d').then(()=>S&&render())}}});
  if(n!==viewN){v.dispose();return false}
  if(v.faces)FACES=v.faces;
- V3=v;setMood(true);document.body.classList.add('is3d');v.fit();return true;
+ V3=v;setMood(true);setBack(RUECK);document.body.classList.add('is3d');v.fit();return true;
 }
 const inTitle=()=>document.body.classList.contains('title');
 // From the title to the table

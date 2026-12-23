@@ -19,7 +19,7 @@ Drei fertige Mischungen (Kunterbunt, Klassisch, Wild) oder jede Regel einzeln: S
 
 ## Level
 
-Zwölf Herausforderungen mit eigenen Gegnern und Regeln. Die Hauptaufgabe öffnet das nächste Level, zwei Zusatzaufgaben bringen weitere Sterne. Der Fortschritt liegt im Browser (localStorage).
+Zwölf Herausforderungen mit eigenen Gegnern und Regeln. Die Hauptaufgabe öffnet das nächste Level, zwei Zusatzaufgaben bringen weitere Sterne, und für Sterne gibt es neue Kartenrücken. Der Fortschritt liegt im Browser (localStorage).
 
 ## Optionen
 

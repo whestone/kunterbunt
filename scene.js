@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { HEX, COLS, CARD_T, TABLE_K, CardFactory, canvas } from './cards3d.js';
+import { HEX, COLS, CARD_T, TABLE_K, CardFactory, canvas, paintBack } from './cards3d.js';
 import { makeAnimal, isKind } from './animals.js';
 import { buildWorld } from './world.js';
 
@@ -655,6 +655,7 @@ export async function create(opt) {
 
   return {
     update, nudge, setActive, fit, faces,
+    back(k) { F.setBack(k); }, backPic(k) { return paintBack(112, k).toDataURL('image/webp', .9); },
     mood(k, now) { W3.mood(k, now || calm); },
     get arriving() { return mode === 'play' && !calm ? Math.max(0, modeT + 2100 - clock()) : 0; },
     focus(id) { focused = id; },

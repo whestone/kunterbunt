@@ -145,21 +145,58 @@ export function paintFace(c, W) {
   return cv;
 }
 
-export function paintBack(W) {
-  const [cv, g] = canvas(W, W * 1.5);
+// Card backs. The first is always there, the others are rewards for collected stars.
+const BACKS = {
+  konfetti: { g: ['#6b3480', '#3a1d44', '#1d0b24'], line: 'rgba(255,214,140,.65)' },
+  wald: { g: ['#2f8f8a', '#123c55', '#081a33'], line: 'rgba(190,240,215,.6)' },
+  honig: { g: ['#ffd25a', '#e08a17', '#8a3f0a'], line: 'rgba(255,248,214,.85)' },
+  eis: { g: ['#e4f6ff', '#6fb4e8', '#27549c'], line: 'rgba(255,255,255,.9)' },
+  gold: { g: ['#fff0b0', '#d9a02c', '#7a4a0c'], line: 'rgba(90,40,4,.65)' },
+};
+export function paintBack(W, kind = 'konfetti') {
+  const B = BACKS[kind] || BACKS.konfetti, [cv, g] = canvas(W, W * 1.5);
   g.scale(W / 100, W / 100);
   g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 100, 150);
   g.save(); rr(g, 4.6, 4.6, 90.8, 140.8, 8.5); g.clip();
   const gr = g.createRadialGradient(50, 75, 6, 50, 75, 95);
-  gr.addColorStop(0, '#6b3480'); gr.addColorStop(.6, '#3a1d44'); gr.addColorStop(1, '#1d0b24');
+  B.g.forEach((k, n) => gr.addColorStop([0, .6, 1][n], k));
   g.fillStyle = gr; g.fillRect(0, 0, 100, 150);
-  for (let r = 0; r < 14; r++) for (let q = 0; q < 9; q++) {
-    const k = COLS[(r + q * 2 + (r >> 1)) % 4];
-    shape(g, k, q * 12.5 + (r % 2 ? 6.25 : 0), r * 11.5, 2.7);
-    g.fillStyle = mix(HEX[k], '#3a1d44', .38); g.globalAlpha = .75; g.fill();
+  const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(77);
+  if (kind === 'wald') {
+    for (let n = 0; n < 60; n++) { g.fillStyle = `rgba(255,250,220,${.25 + rnd() * .6})`; g.beginPath(); g.arc(rnd() * 100, rnd() * 95, .35 + rnd() * .6, 0, 7); g.fill(); }
+    g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(72, 28, 9, 0, 7); g.fill(); g.fillStyle = '#123c55'; g.beginPath(); g.arc(67.5, 25.5, 7.6, 0, 7); g.fill();
+    [['#1c5a63', 104, 30, 9], ['#123f4c', 118, 34, 7], ['#0a2632', 134, 36, 6]].forEach(([col, y, h, n]) => {
+      g.fillStyle = col;
+      for (let q = -1; q <= n; q++) { const x = (q + rnd() * .5) * 100 / n + 4, k = h * (.75 + rnd() * .5); for (let a = 0; a < 3; a++) { const w = k * (.2 + a * .09), t = y - k + a * k * .26; g.beginPath(); g.moveTo(x, t); g.lineTo(x + w, t + k * .46); g.lineTo(x - w, t + k * .46); g.fill(); } }
+      g.fillRect(0, y - 1, 100, 60);
+    });
+  } else if (kind === 'honig') {
+    const s = 7.4;
+    for (let r = -1; r < 15; r++) for (let q = -1; q < 9; q++) {
+      const x = (q + (r % 2 ? .5 : 0)) * s * 1.78, y = r * s * 1.54;
+      g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(x + Math.sin(a * Math.PI / 3) * s * .92, y + Math.cos(a * Math.PI / 3) * s * .92); g.closePath();
+      g.fillStyle = `rgba(255,${200 + rnd() * 50 | 0},90,${.12 + rnd() * .5})`; g.fill(); g.strokeStyle = 'rgba(120,50,0,.4)'; g.lineWidth = .7; g.stroke();
+    }
+  } else if (kind === 'eis') {
+    g.lineCap = 'round';
+    for (const [x, y, r] of [[22, 24, 13], [77, 32, 9], [50, 14, 5], [14, 62, 6], [87, 66, 8], [20, 104, 9], [79, 122, 14], [47, 132, 7], [55, 106, 5], [88, 95, 4], [40, 36, 4]]) {
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = r * .1;
+      for (let a = 0; a < 6; a++) { g.save(); g.translate(x, y); g.rotate(a * Math.PI / 3 + r); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, r); for (const k of [.45, .72]) { g.moveTo(-r * .24, r * (k + .2)); g.lineTo(0, r * k); g.lineTo(r * .24, r * (k + .2)); } g.stroke(); g.restore(); }
+    }
+  } else if (kind === 'gold') {
+    g.save(); g.translate(50, 75);
+    for (let a = 0; a < 32; a++) { g.rotate(Math.PI / 16); g.fillStyle = a % 2 ? 'rgba(255,248,205,.5)' : 'rgba(120,66,8,.16)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-9.8, 100); g.lineTo(9.8, 100); g.fill(); }
+    g.restore();
+    for (const [x, y] of [[20, 24], [80, 24], [20, 126], [80, 126]]) { g.beginPath(); for (let a = 0; a < 10; a++) { const r = a % 2 ? 3.2 : 7.4; g.lineTo(x + Math.sin(a * Math.PI / 5) * r, y - Math.cos(a * Math.PI / 5) * r); } g.closePath(); g.fillStyle = '#fffbe2'; g.fill(); g.strokeStyle = 'rgba(110,56,4,.6)'; g.lineWidth = .8; g.stroke(); }
+  } else {
+    for (let r = 0; r < 14; r++) for (let q = 0; q < 9; q++) {
+      const k = COLS[(r + q * 2 + (r >> 1)) % 4];
+      shape(g, k, q * 12.5 + (r % 2 ? 6.25 : 0), r * 11.5, 2.7);
+      g.fillStyle = mix(HEX[k], '#3a1d44', .38); g.globalAlpha = .75; g.fill();
+    }
   }
   g.globalAlpha = 1; g.restore();
-  rr(g, 10, 10, 80, 130, 6); g.strokeStyle = 'rgba(255,214,140,.65)'; g.lineWidth = 1; g.stroke();
+  rr(g, 10, 10, 80, 130, 6); g.strokeStyle = B.line; g.lineWidth = 1; g.stroke();
   // four stripes with the K
   g.save(); g.translate(50, 75); g.rotate(-.32);
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = W * .05; g.shadowOffsetY = W * .01;
@@ -238,6 +275,13 @@ export class CardFactory {
     const o = { map, roughness: .6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .1, envMapIntensity: .3 };
     if (!this.hi) return new THREE.MeshStandardMaterial(o);
     return new THREE.MeshPhysicalMaterial({ ...o, clearcoat: .28, clearcoatRoughness: .3, ...(wild ? { iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [180, 520], metalness: .25, roughness: .35, clearcoat: .5, envMapIntensity: .6 } : {}) });
+  }
+  // Another card back for every card at once
+  setBack(kind) {
+    if (kind === this.kind) return; this.kind = kind;
+    const old = this.backTex, m = this.back; this.backTex = this.texture(paintBack(this.w, kind));
+    m.map = m.emissiveMap = this.backTex; m.metalness = kind === 'gold' ? .55 : 0; m.roughness = kind === 'gold' ? .34 : .6; m.envMapIntensity = kind === 'gold' ? 1.1 : .3;
+    m.color.setScalar(kind === 'eis' ? .52 : kind === 'gold' ? .85 : kind === 'honig' ? .56 : .62); m.needsUpdate = true; setTimeout(() => old.dispose(), 500);
   }
   faceTex(c) {
     const k = c.c + c.v + (c.letter ? 'L' : '');
