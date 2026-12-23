@@ -323,11 +323,12 @@ export async function create(opt) {
   let titleOn = false; titleG.visible = false;
   function layoutTitle() {
     const two = W / H < 1.05, D = 4, u = 2 * D * Math.tan(lerp(46, 54, cam.port) * PI / 360) / H;
-    const per = two ? 6 : 10, cw = Math.min(W * .94 / (per * (two ? .98 : 1.0)), H * (two ? .118 : .17), 150);
+    // far enough apart that floating and tilting cards never reach into each other
+    const per = two ? 6 : 10, gap = two ? 1.15 : 1.25, cw = Math.min(W * .95 / (per * gap + .08), H * (two ? .114 : .17), 150);
     titleCards.forEach((m, i) => {
       const row = two && i > 5 ? 1 : 0, n = two ? (row ? 4 : 6) : 10, j = row ? i - 6 : i, a = (j - (n - 1) / 2) / n;
-      const px = W / 2 + (j - (n - 1) / 2) * cw * .985, py = H * (two ? .205 : .25) + row * cw * 1.56 + a * a * cw * (two ? .7 : 1.5);
-      m.userData.t = { x: (px - W / 2) * u, y: (H / 2 - py) * u, z: -D, r: -a * .34 + ((i * 7 % 5) - 2) * .035, s: cw * u };
+      const px = W / 2 + (j - (n - 1) / 2) * cw * gap, py = H * (two ? .195 : .25) + row * cw * 1.78 + a * a * cw * (two ? .7 : 1.5);
+      m.userData.t = { x: (px - W / 2) * u, y: (H / 2 - py) * u, z: -D, r: -a * (two ? .3 : .24) + ((i * 7 % 5) - 2) * .02, s: cw * u };
     });
   }
 
@@ -602,8 +603,8 @@ export async function create(opt) {
     if (titleOn) for (const m of titleCards) {
       const t = m.userData.t, i = m.userData.i; if (m.userData.fly || !t) continue;
       const k = calm ? 1 : clamp((c - born - 250 - i * 85) / 900, 0, 1), e = out(k), b = calm ? 0 : Math.sin(T * 1.3 + i * .7);
-      m.visible = k > 0; m.position.set(t.x, t.y + (1 - e) * 2.4 + b * .028, t.z - (1 - e) * 2);
-      m.rotation.set((calm ? 0 : Math.sin(T * .9 + i) * .1) + mouse.sy * .12, (1 - e) * -7 + (calm ? 0 : Math.sin(T * .8 + i * .55) * .3) + mouse.sx * .22, t.r); m.scale.setScalar(t.s);
+      m.visible = k > 0; m.position.set(t.x, t.y + (1 - e) * 2.4 + b * .05 * t.s, t.z - (1 - e) * 2);
+      m.rotation.set((calm ? 0 : Math.sin(T * .9 + i) * .1) + mouse.sy * .12, (1 - e) * -7 + (calm ? 0 : Math.sin(T * .8 + i * .55) * .24) + mouse.sx * .22, t.r); m.scale.setScalar(t.s);
     }
 
     // a growing stack of +2/+4 crackles above the pile
