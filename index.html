@@ -168,7 +168,7 @@ legend{font-weight:600;margin-bottom:8px}
 .chars button:hover:not(:disabled){background:rgba(255,255,255,.15)}
 .chars button[aria-pressed=true]{border-color:var(--y);background:rgba(248,194,28,.2)}
 .chars button:disabled{opacity:.35;cursor:default}
-.plist img{width:34px;height:34px;border-radius:50%;flex:none}.scores img{width:36px;height:36px;border-radius:50%;flex:none}.av img{width:100%;height:100%;border-radius:50%}.is3d .me .av>img{display:none}
+.plist img{width:34px;height:34px;border-radius:50%;flex:none}.scores img{width:36px;height:36px;border-radius:50%;flex:none}.av img{width:100%;height:100%;border-radius:50%;display:block}.me .av>img{box-shadow:0 0 0 2px #fff8ee}
 .swaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
 .swaps button{display:grid;justify-items:center;gap:4px;padding:14px 8px;border-radius:18px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);cursor:pointer;font-weight:600}
 .swaps button:hover,.swaps button:focus-visible{border-color:var(--y);background:rgba(248,194,28,.18)}
@@ -232,7 +232,7 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
 .is3d #msg{grid-column:2;grid-row:1;justify-self:center;background:rgba(28,10,38,.78);border-radius:999px;padding:7px 20px;font-size:clamp(16px,2.3vh,21px);box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .is3d #msg:empty,.is3d:has(#pick:not([hidden])) #msg{visibility:hidden}
 .is3d .me{grid-column:3;grid-row:1;margin:0;flex-wrap:nowrap;white-space:nowrap;justify-self:end;pointer-events:auto;background:rgba(28,10,38,.78);padding:6px 8px 6px 6px}
-.is3d .me.on{background:rgba(70,38,20,.86)}.is3d .me .av{width:0;height:40px}.is3d .me .av>svg{display:none}.is3d .me .av .bub{left:46px}
+.is3d .me.on{background:rgba(70,38,20,.86)}.is3d .me .av{width:48px;height:48px;margin-left:2px}
 .is3d .me b{font-size:17px;line-height:1.1;display:block}
 .is3d #last{font-size:18px;min-height:50px;padding:0 22px;box-shadow:0 4px 0 #b07c00}
 .is3d #last:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #b07c00}
@@ -263,6 +263,10 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
 .opts{display:grid;gap:8px;margin:0 0 14px}
 .opts label{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.07);cursor:pointer;min-height:56px}
 .opts input{width:22px;height:22px;accent-color:var(--y);flex:none}.opts small{display:block;color:var(--mute);font-size:14px}
+/* two buttons at once: a slimmer bar; below 1360px the hint and the bar share the row without squeezing each other */
+.is3d .me:has(#last:not([hidden])~.btn:not([hidden])) .pt{display:none}.is3d .me:has(#last:not([hidden])~.btn:not([hidden])) .btn{font-size:16px;padding:0 13px}
+.is3d .me .acts{flex-wrap:nowrap}
+@media(max-width:1360px){.is3d #bottom{grid-template-columns:minmax(0,1fr) auto}.is3d #msg{grid-column:1}.is3d .me{grid-column:2}}
 @media(max-width:640px),(max-width:760px) and (min-height:521px){
 .is3d #bottom{grid-template-columns:minmax(0,1fr);justify-items:center;gap:7px}
 .is3d #msg,.is3d .me{grid-column:1;grid-row:auto;justify-self:center}
@@ -271,9 +275,11 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
 .is3d .info{top:58px;left:12px}.is3d #dirtxt{display:none}
 .is3d .opp,.is3d #seatT .opp{padding:4px 9px 5px}.is3d .opp .badge,.is3d .opp .pt{display:none}
 .is3d .cols{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center}
+.is3d .me .av{width:42px;height:42px}.is3d .me .acts{gap:6px}
 .is3d header{gap:6px;padding-left:12px;padding-right:10px}.is3d header nav{gap:5px}.is3d header nav .btn{padding:0 10px;font-size:14px}.is3d h1{font-size:21px}#sndtxt{display:none}.btn.ico{padding:0 9px}
 }
-@media(max-height:520px){.is3d .info{top:52px}.is3d #msg{font-size:15px;padding:4px 14px;grid-column:1;justify-self:start}.is3d .opp,.is3d #seatT .opp{display:flex;flex-flow:row nowrap;gap:7px;padding:2px 9px;align-items:baseline}.is3d .opp b{font-size:14px}.is3d .opp .sub{font-size:14px;font-weight:700}.is3d .opp .w,.is3d .opp .pt,.is3d .opp .badge{display:none}.is3d .count{min-width:30px;height:26px;font-size:13px;left:-26px}.is3d header .btn{min-height:40px}.is3d h1{font-size:26px}.is3d #last{min-height:44px}.title #title{flex-direction:row;justify-content:center;padding-bottom:16px}#title .btn{min-width:0}}
+@media(max-height:520px){.is3d #bottom{padding-right:8px}.is3d .me .av{width:36px;height:36px}.is3d .me .pt,.is3d .me .w{display:none}.is3d .me .who{display:flex;gap:6px;align-items:baseline}.is3d .me .sub{font-size:16px;font-weight:700;color:inherit}.is3d .me:has(#last:not([hidden])~.btn:not([hidden])) .who{display:none}.is3d .me:has(#last:not([hidden])~.btn:not([hidden])) .btn{padding:0 11px}.is3d .info{top:52px}.is3d #msg{font-size:15px;padding:4px 14px;grid-column:1;justify-self:start}.is3d .opp,.is3d #seatT .opp{display:flex;flex-flow:row nowrap;gap:7px;padding:2px 9px;align-items:baseline}.is3d .opp b{font-size:14px}.is3d .opp .sub{font-size:14px;font-weight:700}.is3d .opp .w,.is3d .opp .pt,.is3d .opp .badge{display:none}.is3d .count{min-width:30px;height:26px;font-size:13px;left:-26px}.is3d header .btn{min-height:40px}.is3d h1{font-size:26px}.is3d #last{min-height:44px}.title #title{flex-direction:row;justify-content:center;padding-bottom:16px}#title .btn{min-width:0}}
+@media(max-height:520px) and (max-width:800px){.is3d .me{transform:translateY(26px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -324,7 +330,7 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
     <div id="log"></div>
     <div class="me" id="mebar">
       <div class="av" id="meav"></div>
-      <div><b>Du</b><div class="sub" id="mesub"></div></div>
+      <div class="who"><b>Du</b><div class="sub" id="mesub"></div></div>
       <div class="acts">
         <button class="btn hot" id="last" type="button">Letzte!</button>
         <button class="btn" id="keep" type="button" hidden>Behalten</button>
@@ -362,6 +368,7 @@ body:not(.is3d) #goals{max-width:440px;margin:10px auto 0}
       <button type="button" role="tab" id="tabNet" aria-selected="false" aria-controls="paneNet">Online</button>
     </div>
     <div id="paneSolo" role="tabpanel" aria-labelledby="tabSolo">
+    <div class="fld">Deine Figur<div class="chars" role="group" aria-label="Deine Figur"></div></div>
     <fieldset>
       <legend>Wie viele Gegner?</legend>
       <div class="seg">
@@ -571,7 +578,7 @@ const few=k=>[`Zieh höchstens ${k} Karten`,m=>m.drawn<=k,m=>`${m.drawn} gezogen
 const fast=k=>[`Gewinne in höchstens ${k} Zügen`,m=>m.turns<=k,m=>`Zug ${m.turns}`,m=>m.turns>=k];
 const worth=k=>[`Hol mindestens ${k} Punkte`,m=>m.won>=k];
 const LEVELS=[
- {t:'Erste Schritte',d:'Fünf Karten, ein gemütlicher Frosch. Zum Warmwerden.',o:['frosch'],ai:0,r:{cards:5},g:[win,few(3),fast(9)]},
+ {t:'Erste Schritte',d:'Fünf Karten, ein gemütlicher Gegner. Zum Warmwerden.',o:['frosch'],ai:0,r:{cards:5},g:[win,few(3),fast(9)]},
  {t:'Bunte Reihe',d:'Bring alle vier Farben auf den Tisch.',o:['hase','bear'],ai:0,r:{},g:[win,['Leg jede der vier Farben',m=>Object.keys(m.cols).length>3,m=>`${Object.keys(m.cols).length} von 4`],few(4)]},
  {t:'Im Galopp',d:'Nur gewinnen reicht nicht, die Zeit läuft mit.',o:['katze'],ai:0,r:{},g:[fast(16),['Leg drei Aktionskarten',m=>m.act>2,m=>`${Math.min(3,m.act)} von 3`],fast(10)]},
  {t:'Dicker Stapel',d:'+2 auf +2, +4 auf alles. Lass den Turm wachsen.',o:['fox','bear'],ai:1,r:{mix:true},g:[win,['Lass jemanden 4 Karten auf einmal ziehen',m=>m.big>3,m=>`bisher ${m.big}`],['Zieh selbst keine Strafkarten',m=>!m.pen,m=>`${m.pen} Strafkarten`,m=>m.pen>0]]},
@@ -911,12 +918,14 @@ function favCol(h){
  return shuffle([...COLS]).sort((a,b)=>n[b]-n[a])[0];
 }
 
+// Nobody at the table shares your figure: a level opponent that does is replaced by a free one
+const lvlOpp=L=>L.o.map(a=>a===MYCH?KINDS.find(k=>k!==MYCH&&!L.o.includes(k)):a);
 function newGame(cfg){
  // free play invites different animals every time, a level names its own
  const L=cfg.lvl!=null?LEVELS[cfg.lvl]:null;
- const opp=L?L.o.map(a=>PEOPLE.find(p=>p.a===a)):shuffle([...PEOPLE]).slice(0,cfg.opp);
+ const opp=L?lvlOpp(L).map(a=>PEOPLE.find(p=>p.a===a)):shuffle(PEOPLE.filter(p=>p.a!==MYCH)).slice(0,cfg.opp);
  ME=0;picking=swapping=null;
- S={n:opp.length+1,names:['Du',...opp.map(o=>o.n)],av:['you',...opp.map(o=>o.a)],humans:[true,...opp.map(()=>false)],scores:Array(opp.length+1).fill(0),round:1,r:cleanRules(L?L.r:cfg.r),ai:L?L.ai:cfg.ai??1,lvl:L?cfg.lvl:null,log:[],cfg};
+ S={n:opp.length+1,names:['Du',...opp.map(o=>o.n)],av:[MYCH,...opp.map(o=>o.a)],humans:[true,...opp.map(()=>false)],scores:Array(opp.length+1).fill(0),round:1,r:cleanRules(L?L.r:cfg.r),ai:L?L.ai:cfg.ai??1,lvl:L?cfg.lvl:null,log:[],cfg};
  startRound();
 }
 function startRound(){
@@ -1229,7 +1238,7 @@ function render(){
  $('log').innerHTML=S.log.slice(-3).map(x=>`<div>${esc(logTxt(x))}</div>`).join('');
 
  $('meav').innerHTML=avSVG(ME)+bub(ME);
- $('mesub').textContent=`${S.hands[ME].length} ${S.hands[ME].length===1?'Karte':'Karten'} · ${S.scores[ME]} Pkt.`;
+ $('mesub').innerHTML=`${S.hands[ME].length} <span class="w">${S.hands[ME].length===1?'Karte':'Karten'}</span><span class="pt"> · ${S.scores[ME]} Pkt.</span>`;
  $('mebar').classList.toggle('on',my);
  const canCall=my&&S.hands[ME].length===2&&!S.called;
  $('last').disabled=!canCall&&!S.called;
@@ -1523,7 +1532,7 @@ function netQuit(){
   log('Du hast den Tisch geschlossen. Der Computer übernimmt die anderen Plätze.');go();
  }else if(!host&&!inTitle()){ME=0;picking=null;newGame(S&&S.cfg&&!S.view?S.cfg:{opp:3,r:RSET});}
 }
-// Choice of figure, in the online setup and in the lobby
+// Choice of figure: free play, online setup and lobby
 let MYCH='panda';try{const c=localStorage.getItem('kunterbunt-figur');if(KINDS.includes(c))MYCH=c}catch(e){}
 function drawChars(){
  const used=NET&&NET.lobby&&NET.lobby.chars?NET.lobby.chars.filter((_,i)=>i!==NET.seat):[];
@@ -1534,6 +1543,8 @@ function setChar(k){
  MYCH=k;try{localStorage.setItem('kunterbunt-figur',k)}catch(e){}
  if(NET&&NET.role==='host'&&!NET.started){NET.ch=freeChar(k,0);lobbyUpdate()}
  else if(NET&&NET.role==='guest'&&NET.conn&&NET.conn.open)NET.conn.send({t:'char',ch:k});
+ // a running game against the computer changes at once, unless that animal already sits at the table
+ else if(!NET&&S&&!S.view&&!S.av.includes(k)){S.av[0]=k;if(!inTitle())render()}
  drawChars();
 }
 // The chosen rules: ready-made mixes plus every single rule
@@ -1609,7 +1620,7 @@ function drawLevels(){
  }).join('');
  $('lplay').disabled=!openLvl(LSEL);$('lplay').textContent=openLvl(LSEL)?'Level spielen':`Erst Level ${LSEL} schaffen`;
  const L=LEVELS[LSEL],b=bits(LSEL),x=ruleDiff(cleanRules(L.r));
- $('linfo').innerHTML=`<div class="lhead"><div><h3>Level ${LSEL+1}: ${L.t}</h3><p>${L.d}</p></div><div class="lopp">${L.o.map(a=>face(a)).join('')}</div></div><ul>${L.g.map(([t],i)=>`<li class="${b>>i&1?'good':''}">${t}</li>`).join('')}</ul>${x.length?`<p class="sub">Regeln: ${x.join(', ')}.</p>`:''}`;
+ $('linfo').innerHTML=`<div class="lhead"><div><h3>Level ${LSEL+1}: ${L.t}</h3><p>${L.d}</p></div><div class="lopp">${lvlOpp(L).map(a=>face(a)).join('')}</div></div><ul>${L.g.map(([t],i)=>`<li class="${b>>i&1?'good':''}">${t}</li>`).join('')}</ul>${x.length?`<p class="sub">Regeln: ${x.join(', ')}.</p>`:''}`;
 }
 // Only what differs from the usual rules
 const ruleDiff=r=>{const u=ruleWords(PRESETS.bunt[1]);return ruleWords(r).filter(w=>!u.includes(w)).concat(r.stack?[]:['kein Stapeln'])};
@@ -1753,9 +1764,10 @@ const start=async d=>{
  if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  if(s&&!s.view&&s.hands&&s.deck&&s.disc&&s.disc.length){
   if(s.phase==='pick')s.phase='play';
-  if(!s.humans||s.net){s.humans=s.names.map((_,i)=>i===0);if(s.net){s.net=false;s.names[0]='Du';s.av[0]='you';s.log=['Das Online-Spiel wurde beendet, der Computer spielt die anderen Plätze']}}
+  if(!s.humans||s.net){s.humans=s.names.map((_,i)=>i===0);if(s.net){s.net=false;s.names[0]='Du';s.log=['Das Online-Spiel wurde beendet, der Computer spielt die anderen Plätze']}}
   s.r=cleanRules(s.r||{stack:s.stack!==false});s.m={...fresh(),...s.m};
   if(!LEVELS[s.lvl])s.lvl=null;
+  if(!KINDS.includes(s.av[0]))s.av[0]=s.av.includes(MYCH)?KINDS.find(k=>!s.av.includes(k)):MYCH; // saved before figures could be chosen
   S=s;ME=0;
  }else s=null;
  if(V3&&!hot){

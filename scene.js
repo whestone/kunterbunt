@@ -255,7 +255,7 @@ export async function create(opt) {
     s.an.root.updateMatrixWorld(true);
   }
   function setSeats(S, me) {
-    const key = [S.n, me, ...S.av].join();
+    const key = [S.n, me, ...S.av.map((a, p) => p === me ? '' : a)].join();
     if (key === seatKey) return;
     seatKey = key; ME = me;
     for (const s of seats) if (s) { s.an.dispose(); }
